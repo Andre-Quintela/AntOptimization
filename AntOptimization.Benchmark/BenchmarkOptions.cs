@@ -17,6 +17,8 @@ internal sealed class BenchmarkOptions
           --seed 20251109      semente mestra
           --haversine          usa distância de Haversine em vez do OSRM (sem rede)
           --osrm-delay 1000    intervalo entre requisições ao OSRM, em ms
+          --no-tuned           não executa a ACO ajustada (só a de parâmetros padrão)
+          --tuned a,b,m,r,i    parâmetros da ACO ajustada (padrão: 0.5,2,40,0.5,200)
         """;
 
     public string OutputDirectory { get; private set; } = Path.Combine("datasets", "comparacao");
@@ -33,8 +35,12 @@ internal sealed class BenchmarkOptions
     public int MaxExactPoints => 15;
     public int ExactTimeoutSeconds => 60;
 
-    public ACOParameters AcoParameters { get; } = new();
+    public ACOParameters AcoParameters { get; } = ACOParameters.Literature;
     public GeneticAlgorithmParameters GaParameters { get; } = new();
+
+    /// <summary>Configuração escolhida sobre o dataset de hiperparâmetros; ver ACOParameters.Tuned.</summary>
+    public ACOParameters TunedAcoParameters { get; private set; } = ACOParameters.Tuned;
+    public bool RunTuned { get; private set; } = true;
 
     public int TotalInstances => PointCounts.Count * InstancesPerSize;
 
@@ -80,6 +86,14 @@ internal sealed class BenchmarkOptions
                     if (Next() is not { } delayText || !int.TryParse(delayText, CultureInfo.InvariantCulture, out int delay) || delay < 0) return null;
                     options.OsrmDelayMs = delay;
                     break;
+                case "--no-tuned":
+                    options.RunTuned = false;
+                    break;
+                case "--tuned":
+                    if (Next() is not { } tuned) return null;
+                    if (ParseTuned(tuned) is not { } tunedParameters) return null;
+                    options.TunedAcoParameters = tunedParameters;
+                    break;
                 case "--help" or "-h":
                     return null;
                 default:
@@ -93,4 +107,27 @@ internal sealed class BenchmarkOptions
 
     private static bool TryReadPositive(string? text, out int value) =>
         int.TryParse(text, CultureInfo.InvariantCulture, out value) && value > 0;
+
+    /// <summary>Lê "alpha,beta,formigas,evaporação,iterações" na ordem em que o artigo os cita.</summary>
+    private static ACOParameters? ParseTuned(string text)
+    {
+        var parts = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length != 5) return null;
+
+        var values = new double[5];
+        for (int i = 0; i < 5; i++)
+            if (!double.TryParse(parts[i], CultureInfo.InvariantCulture, out values[i]))
+                return null;
+
+        if (values[2] < 1 || values[4] < 1 || values[3] is < 0 or > 1) return null;
+
+        return new ACOParameters
+        {
+            Alpha = values[0],
+            Beta = values[1],
+            NumberOfAnts = (int)values[2],
+            EvaporationRate = values[3],
+            Iterations = (int)values[4],
+        };
+    }
 }

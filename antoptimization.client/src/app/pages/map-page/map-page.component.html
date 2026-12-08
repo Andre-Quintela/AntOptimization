@@ -202,6 +202,69 @@
             <span class="toggle-hint">Exibe as formigas explorando rotas</span>
           </div>
         </div>
+
+        <!-- Hiperparâmetros da ACO -->
+        <button type="button" class="params-toggle"
+                (click)="parametersOpen = !parametersOpen"
+                [attr.aria-expanded]="parametersOpen">
+          <span class="params-toggle-label">
+            <i class="bi bi-sliders"></i> Parâmetros da ACO
+          </span>
+          <span class="params-toggle-value">{{ parametersSummary }}</span>
+          <i class="bi" [class.bi-chevron-down]="!parametersOpen" [class.bi-chevron-up]="parametersOpen"></i>
+        </button>
+
+        <div class="params-panel" *ngIf="parametersOpen">
+          <div class="params-modes">
+            <button type="button" class="params-mode" [class.active]="acoMode === 'auto'"
+                    [disabled]="isOptimizing" (click)="setAcoMode('auto')">Automático</button>
+            <button type="button" class="params-mode" [class.active]="acoMode === 'tuned'"
+                    [disabled]="isOptimizing || acoPresets.length === 0" (click)="setAcoMode('tuned')">Ajustada</button>
+            <button type="button" class="params-mode" [class.active]="acoMode === 'literature'"
+                    [disabled]="isOptimizing || acoPresets.length === 0" (click)="setAcoMode('literature')">Literatura</button>
+            <button type="button" class="params-mode" [class.active]="acoMode === 'custom'"
+                    [disabled]="isOptimizing" (click)="setAcoMode('custom')">Manual</button>
+          </div>
+
+          <p class="params-hint" *ngIf="acoMode === 'auto'">
+            A configuração é escolhida pelo número de pontos: a ajustada até {{ tunedMaxPoints }} pontos
+            e a padrão da literatura acima disso.
+          </p>
+          <p class="params-hint" *ngIf="selectedPresetDescription">{{ selectedPresetDescription }}</p>
+          <p class="params-warning" *ngIf="tunedOutOfRange">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            A configuração ajustada foi validada só até {{ tunedMaxPoints }} pontos. Com
+            {{ locations.length }} pontos ela tende a piorar o resultado.
+          </p>
+
+          <div class="params-grid" *ngIf="acoMode === 'custom'">
+            <label class="params-field">
+              <span>α (feromônio)</span>
+              <input type="number" min="0" max="10" step="0.1"
+                     [(ngModel)]="customParameters.alpha" [disabled]="isOptimizing">
+            </label>
+            <label class="params-field">
+              <span>β (heurística)</span>
+              <input type="number" min="0" max="10" step="0.1"
+                     [(ngModel)]="customParameters.beta" [disabled]="isOptimizing">
+            </label>
+            <label class="params-field">
+              <span>Formigas</span>
+              <input type="number" min="1" max="200" step="1"
+                     [(ngModel)]="customParameters.numberOfAnts" [disabled]="isOptimizing">
+            </label>
+            <label class="params-field">
+              <span>ρ (evaporação)</span>
+              <input type="number" min="0" max="1" step="0.1"
+                     [(ngModel)]="customParameters.evaporationRate" [disabled]="isOptimizing">
+            </label>
+            <label class="params-field">
+              <span>Iterações</span>
+              <input type="number" min="1" max="2000" step="10"
+                     [(ngModel)]="customParameters.iterations" [disabled]="isOptimizing">
+            </label>
+          </div>
+        </div>
         <button class="btn btn-primary btn-block"
                 [disabled]="isOptimizing || locations.length < 2"
                 (click)="optimizeRoute()">

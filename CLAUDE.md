@@ -54,6 +54,8 @@ Four optimization algorithms are implemented and compared:
 | **2-Opt** | `TwoOptEngine` | Local search | Refinement |
 | **Genetic Algorithm** | `GeneticAlgorithmEngine` | Evolutionary | Alternative |
 
+**ACO parameters are chosen by instance size.** `ACOParameters.ForInstanceSize(n)` returns `Tuned` (α=0.5, β=2, m=40, ρ=0.3, 200 it. — selected over the hyperparameter dataset) for n ≤ `TunedMaxPoints` (15) and `Literature` (α=1, β=2, m=20, ρ=0.5, 100 it.) above it. **Do not extrapolate the tuned configuration**: at n=30 its gap is 6.29% against 3.29%, and at n=50 it is 13.49% against 2.69%. `OptimizationRequest.AcoParameters` overrides the choice; `AcoParametersDto.Validate()` bounds it.
+
 `ACOEngine` and `GeneticAlgorithmEngine` take an optional seed (`new GeneticAlgorithmEngine(parameters, seed)`); without it the run is not reproducible, which is what the interactive app uses. Experiments always pass a seed.
 
 ### ACO Default Parameters (`ACOParameters`)
@@ -115,6 +117,7 @@ region (rectangle) → `instance.PointCount` random points (`RandomPointGenerato
 - **Export** (`DatasetExportService`): `runs.csv` (main training table), `instances.csv`, `configs_summary.csv`, or ZIP with `metadata.json`. `point_count` is an instance key column in every CSV (and is excluded from the reflected `InstanceFeatures` columns so no CSV header repeats it); `metadata.json` records `pointCounts` + `instancesPerPointCount`. Split train/test grouped by `instance_id`.
 - **Generated dataset**: `datasets/vitoria-es/` (gitignored, 265 MB) — 330 instances, n = 5..15, 320,760 runs over Grande Vitória/ES with OSRM distances; see its `README.md`. Reproducible from the master seeds in `metadata.json`.
 - **Article figure**: `docs/tools/fig_sens.py` builds the β × ρ gap heat map for the TCC from `runs.csv`.
+- **Surrogate model**: `docs/tools/train_model.py` trains the ACO hyperparameter recommender from `runs.csv` — regression of `gap_percent` on (instance features + the 5 hyperparameters), then `argmin` over the 324-config grid. Two validation schemes: `GroupKFold` by `instance_id` and leave-one-region-out. Needs `pandas` + `scikit-learn` (`pip install pandas scikit-learn`). Caches the aggregated table in `datasets/modelo/aggregated.csv`; outputs `metrics.json` and `recommendations.csv` there. **Never feed it `optimal_distance_m`, `nearest_neighbor_gap_percent` or `two_opt_gap_percent`** — they leak the optimum, which is unknown at prediction time.
 - New migration: `dotnet ef migrations add <Name> --project AntOptimization.Infrastructure --startup-project AntOptimization.Infrastructure --output-dir Persistence/Migrations`
 
 Endpoints (base `/api/datasets`): `POST /estimate`, `POST /jobs`, `GET /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/instances`, `GET /jobs/{id}/instances/{iid}/runs`, `GET /jobs/{id}/configs`, `POST /jobs/{id}/cancel|resume`, `DELETE /jobs/{id}`, `GET /jobs/{id}/export?level=Runs|Instances|Configs|Zip`, `GET /export?level=...`. Enums are serialized as strings.
@@ -123,9 +126,19 @@ Frontend: child components in `components/dataset/` have no own CSS; shared styl
 
 ---
 
+## Hyperparameter Recommendation (article section 4.5)
+
+`docs/tools/train_model.py` trains the surrogate model (`pip install pandas scikit-learn`). **Headline result: per-instance recommendation does not beat a single global configuration** — 0.582% vs 0.579% mean gap, differing on 32 of 330 instances, Wilcoxon p = 0.98. Both cut the default's 1.045% by ~45%. The within-instance Spearman is +0.54, so the model ranks configurations correctly; the signal it learns is the *general* component, which a fixed configuration already encodes. Instances of n = 5..7 have zero gap under every configuration, so a third of the dataset carries no margin.
+
+Traps already hit here — do not repeat them:
+- Never feed the model `optimal_distance_m`, `nearest_neighbor_gap_percent` or `two_opt_gap_percent`: they leak the optimum, unavailable at prediction time. `nearest_neighbor_distance_m` and `two_opt_distance_m` are fine (milliseconds to compute).
+- Pick the best global configuration **from training folds only**, or the "no-features" baseline is contaminated.
+- Restricting candidates to the top-k looked like a win at k=3; it vanished under nested selection. That was hyperparameter selection on the test set.
+- Never measure wall-clock time while anything else runs: a benchmark measured alongside the model training reported double the real times.
+
 ## Comparison Experiment (`AntOptimization.Benchmark`)
 
-Console runner behind Table 1 of the article: the same instances solved by all four engines over one cost matrix, with wall-clock timing.
+Console runner behind Table 1 of the article: the same instances solved by all four engines over one cost matrix, with wall-clock timing, plus a second ACO run with `ACOParameters.Tuned` (the "ACO ajustada" row). `--no-tuned` skips it; `--tuned a,b,m,r,i` overrides it. Note that adding the fifth procedure changes the best-found reference at n = 30 and 50, so those gaps shift.
 
 ```bash
 dotnet run -c Release --project AntOptimization.Benchmark -- --out datasets/comparacao
@@ -143,6 +156,7 @@ Base: `/api/routes`
 | Method | Route | Purpose | Input | Output |
 |--------|-------|---------|-------|--------|
 | POST | `/optimize` | ACO optimization | `OptimizationRequest` | `OptimizationResponse` |
+| GET | `/aco-presets` | Tuned + literature parameter sets | — | `AcoPresetsResponse` |
 | POST | `/compare` | All 4 algorithms | `CompareOptimizationRequest` | `CompareOptimizationResponse` |
 | POST | `/optimize-visual` | ACO with SSE stream | `OptimizationRequest` | `text/event-stream` |
 

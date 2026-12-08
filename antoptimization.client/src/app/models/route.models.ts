@@ -3,9 +3,31 @@ export interface LocationDto {
   lng: number;
 }
 
+export interface AcoParameters {
+  alpha: number;
+  beta: number;
+  numberOfAnts: number;
+  evaporationRate: number;
+  iterations: number;
+}
+
+export interface AcoPreset {
+  name: string;
+  label: string;
+  description: string;
+  parameters: AcoParameters;
+}
+
+export interface AcoPresetsResponse {
+  defaultPreset: string;
+  presets: AcoPreset[];
+}
+
 export interface OptimizationRequest {
   locations: LocationDto[];
   startLocationIndex?: number;
+  /** Omitido, o servidor escolhe a configuracao pelo tamanho da instancia. */
+  acoParameters?: AcoParameters;
 }
 
 export interface OptimizationResponse {

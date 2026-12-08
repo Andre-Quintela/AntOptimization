@@ -6,8 +6,9 @@ Registro do que já foi feito no documento do TCC, das decisões tomadas e do qu
 
 - **Arquivo:** [docs/TCC_AntRoute_Artigo.docx](docs/TCC_AntRoute_Artigo.docx)
 - **Formato:** artigo científico FAESA (ABNT NBR 6022)
-- **Tamanho atual:** 29 páginas, das quais **26 vêm antes das Referências — 1 acima do teto da FAESA (15 a 25)**
-- **Título proposto:** *Otimização de rotas por colônia de formigas: desenvolvimento de uma aplicação web para o problema do caixeiro-viajante e comparação com outras heurísticas*
+- **Tamanho atual:** 30 páginas, das quais **25 vêm até as Referências — dentro do teto da FAESA (15 a 25)**. Os três apêndices vêm depois das Referências e, pela regra, não contam.
+- **Título proposto:** *Otimização do caixeiro-viajante por colônia de formigas sobre malha viária real: aplicação web, comparação entre algoritmos e recomendação de hiperparâmetros*
+  - Alterado em 10/11/2026. O anterior (*Otimização de rotas por colônia de formigas: desenvolvimento de uma aplicação web para o problema do caixeiro-viajante e comparação com outras heurísticas*) não mencionava hiperparâmetros nem a malha viária real, e chamava o Algoritmo Genético de heurística. **Ainda precisa do aval do orientador.**
 - **Materiais de referência:** [TCC Examples/](TCC%20Examples/) (esquema de formatação, Guia FAESA 2024 e o TCC de exemplo de 2022)
 
 ## Como regenerar o documento
@@ -112,6 +113,18 @@ A Metodologia descreve o que está **implementado no código**:
 
 No Word, os trechos pendentes estão **destacados em amarelo**.
 
+### Coerência do texto
+- [x] **Introdução alinhada ao resultado (10/11/2026).** A hipótese passou a ser declarada
+      explicitamente após o teorema de Wolpert e Macready; a terceira questão de pesquisa pergunta
+      se a recomendação por instância melhora o desempenho (antes perguntava só como gerar os
+      dados); o objetivo geral e um sexto objetivo específico incluem treinar e avaliar o modelo;
+      o parágrafo de relevância deixou de tratar o modelo como trabalho futuro. A seção 4.6 ganhou
+      a confrontação com o No Free Lunch e as Considerações Finais respondem à hipótese como
+      hipótese. Custo: ~1 página.
+- [x] **Título reescrito (10/11/2026)** para incluir malha viária real e recomendação de
+      hiperparâmetros e para trocar "outras heurísticas" por "algoritmos" (o AG é metaheurística).
+      Versão em inglês atualizada junto. Falta só o aval do orientador.
+
 ### Identificação
 - [ ] Nomes completos dos autores e do orientador e Orcid de cada um
 - [ ] Curso, e-mails e titulação do orientador (nas notas de rodapé)
@@ -122,46 +135,81 @@ No Word, os trechos pendentes estão **destacados em amarelo**.
       Vitória (ES), n de 5 a 15, 330 instâncias, OSRM, grade de 324 configurações × 3 repetições =
       **320.760 execuções**, todas com ótimo exato. Dados em [datasets/vitoria-es/](datasets/vitoria-es/).
 - [x] Hardware informado no texto: AMD Ryzen 5 5500 (6C/12T), 16 GB, Windows 11 Pro, .NET 10, Release.
-- [x] **Comparação entre algoritmos — executado em 09/11/2026.** 10 instâncias para cada tamanho de
-      10, 15, 30 e 50 pontos na Grande Vitória, OSRM, 10 repetições dos métodos estocásticos =
-      40 instâncias e 880 execuções. Semente mestra 20251109. Dados em
+- [x] **Comparação entre algoritmos — reexecutado em 09/11/2026 com a ACO ajustada.** 10 instâncias
+      para cada tamanho de 10, 15, 30 e 50 pontos na Grande Vitória, OSRM, 10 repetições dos métodos
+      estocásticos = 40 instâncias e **1.280 execuções**. Semente mestra 20251109. Dados em
       [datasets/comparacao/](datasets/comparacao/).
-  - Resultado: a ACO vence nos quatro tamanhos (gap de 0,03% a 3,15%) e em 29 das 40 instâncias;
-    o 2-Opt fica em 0,40%–5,54% a um custo desprezível; o Vizinho Mais Próximo em 8,25%–12,24%;
-    o AG degrada de 0,64% (n=10) a 41,46% (n=50).
-  - Em 30 e 50 pontos o gap é relativo ao melhor dos quatro, por estarem acima do limite do
-    solver exato (15 pontos) — está dito na nota da Tabela 1.
+  - Resultado: a ACO padrão vence nos quatro tamanhos (gap de 0,03% a 3,29%) e tem a menor distância
+    média em 23 das 40 instâncias; o 2-Opt fica em 0,40%–5,68% a um custo desprezível; o Vizinho
+    Mais Próximo em 8,26%–12,24%; o AG degrada de 0,64% (n=10) a 41,46% (n=50).
+  - A **ACO ajustada** ganha até 15 pontos (0,00% e 0,74%) e perde acima disso (6,29% e 13,49%).
+  - Em 30 e 50 pontos o gap é relativo ao melhor dos **cinco**, por estarem acima do limite do
+    solver exato (15 pontos) — está dito na nota da Tabela 1. Incluir a ACO ajustada mudou essa
+    referência, então os gaps desses dois tamanhos foram recalculados.
 
 ### Resultados (seção 4)
 - [x] Figura 4: tela do mapa com a rota otimizada (8 pontos em Vitória, 23,53 km)
-- [x] Figura 5: modo visual em uma iteração intermediária (iteração 31/100)
-- [x] Figura 6: dashboard de comparação para o mesmo exemplo
+- [x] Figura 5: modo visual em uma iteração intermediária (iteração 155/200) — **recapturada**
+      depois que o padrão da aplicação mudou
+- [x] Figura 6: dashboard de comparação para o mesmo exemplo — **recapturada** pelo mesmo motivo
 - [x] Figura 7: convergência da ACO por tamanho de instância — `fig_conv.py`, a partir do
       `convergence.csv` do benchmark
 - [x] Figura 8: mapa de calor do gap médio por β × ρ — `fig_sens.py`, a partir do `runs.csv`
 - [x] Tabela 1 (comparação entre algoritmos), Tabela 2 (gap por número de pontos) e Tabela 3
       (as 10 melhores configurações)
-- [x] Seções 4.2, 4.3, 4.4 e 4.5 escritas com os números reais
+- [x] Seções 4.2, 4.3, 4.4, **4.5 (nova — recomendação de hiperparâmetros)** e 4.6 escritas com os
+      números reais; Tabela 4 (políticas de escolha) acrescentada
 - [x] Parágrafo de 4.1 preenchido com o exemplo das capturas (ilha de Vitória, 8 pontos, 23,53 km,
-      6 ms; na comparação, ACO/2-Opt/AG empatam e o Vizinho Mais Próximo fica 5,61% acima)
+      24 ms; na comparação, ACO/2-Opt/AG empatam e o Vizinho Mais Próximo fica 5,61% acima)
 
 ### Resumo, conclusão e revisão final
-- [x] Resumo e Abstract completos (247 e 249 palavras — o limite FAESA é 250, não há folga)
+- [x] Resumo e Abstract reescritos (247 palavras cada — o limite FAESA é 250, não há folga)
 - [x] Conclusões sobre a comparação e sobre a sensibilidade nas Considerações Finais
-- [ ] Conferir volumes e páginas das referências (foram escritas de memória) e a data de acesso da
-      referência WHATWG
+- [x] **Referências conferidas uma a uma (10/11/2026)**, contra registros das editoras, DOI, dblp
+      e catálogos de bibliotecas. 24 das 27 estavam corretas. Correções aplicadas:
+  - **Davis (1985)**: local das atas do IJCAI-85 era San Francisco → **Los Altos** (a Morgan
+    Kaufmann só se mudou para San Francisco depois; a referência de Birattari, de 2002, está certa
+    com San Francisco).
+  - **Smith-Miles (2008)**: acrescentado `art. 6` — a ACM Computing Surveys numera artigos, e a
+    paginação real é 6:1-6:25.
+  - **WHATWG**: data de acesso preenchida (10 nov. 2026). Conferido que o padrão foi atualizado em
+    9/11/2026, então o ano 2026 está certo.
+  - **MAX–MIN**: travessão (U+2013) no corpo do texto, como no título publicado; antes estava hífen.
+  - Caso curioso: o índice oficial do IJCAI diz que Davis vai até a página 163, mas o PDF
+    digitalizado tem três páginas e a última traz "164 L. Davis". O índice é que está errado; nossa
+    paginação 162-164 está certa.
 - [ ] Opcional: refazer as equações no editor de equações do Word
 - [ ] Revisão final do orientador
 
-### ⚠️ Orçamento de páginas — passou do teto
-**26 páginas antes das Referências; o limite da FAESA é 25.** Falta cortar ~1 página. Candidatos,
-do menos ao mais doloroso:
-1. **Tabela 1** (16 linhas): juntar os quatro algoritmos em uma linha por tamanho, com as colunas
-   lado a lado, economiza meia página.
-2. **Apêndice A** (endpoints da API): não é exigido e sai inteiro.
-3. **Revisão da literatura**: as seções 2.3 e 2.4 podem ser condensadas.
-4. As capturas de tela (Figuras 4 a 6) estão a 12,4 cm de largura; reduzi-las piora a legibilidade,
-   que já é limitada — é o último recurso.
+### ✅ Orçamento de páginas — resolvido (10/11/2026)
+
+**25 páginas até as Referências**, exatamente no teto. O esquema de formatação da FAESA diz:
+*"O artigo deverá conter no Mínimo 15 e no Máximo 25 páginas até referências."*
+
+Como se chegou lá, de 30 para 25:
+
+| Corte | Ganho |
+|---|---|
+| **Tabela 1 compactada**: 20 linhas → 5, com os tamanhos em colunas e "gap / tempo" por célula. Sem perda de informação: a nota dá as distâncias de referência e a distância de cada algoritmo é recuperável pela Equação 7 | ~1 pág. |
+| **Quadros de referência movidos para apêndices** (Tecnologias → Apêndice A; Características → Apêndice B; Endpoints → Apêndice C). O apêndice vem depois das Referências e não conta | ~1 pág. |
+| **Fluxogramas das Figuras 2 e 3 reorganizados em duas colunas**: de 12,3 cm e 13,7 cm de altura para 3,9 cm e 3,5 cm, com a fonte aumentada na mesma proporção da tela para manter o tamanho impresso | ~1 pág. |
+| **Tabela 3**: 10 melhores configurações → 5, mais a padrão e a pior (que antes só apareciam no texto) | ~0,3 pág. |
+| **Compressão de prosa** em 2.1–2.5, 3.4–3.7, 4.1–4.6 e nas Considerações Finais: ~3.800 caracteres, sem remover argumento, número ou citação | ~1,4 pág. |
+| **Figuras de 470 para 420 px** de largura | ~0,3 pág. |
+
+**Não serviu como corte:** o Apêndice A original (endpoints) já vinha depois das Referências, então
+removê-lo não economizaria nada do que precisava ser economizado.
+
+**Regra verificada e descartada:** o guia da FAESA diz que "os títulos das seções primárias devem
+começar na parte superior da página". No TCC de exemplo aprovado isso **não** é seguido
+(METODOLOGIA na linha 16 de 29 da página 3; CONCLUSÃO na linha 14 de 20 da página 21) — a regra vem
+da norma de monografias e não é aplicada ao formato artigo. Mantido o fluxo contínuo; aplicá-la
+acrescentaria 2 a 3 páginas.
+
+**Se precisar cortar mais** em alguma revisão futura: a seção 2 ainda é a parte menos original, a
+Figura 5 (modo visual) é a que menos comunica — as linhas das formigas são tênues no tamanho
+impresso — e a seção 4.3 pode perder o parágrafo sobre as instâncias do experimento de
+sensibilidade.
 
 ## Experimento de comparação
 
@@ -171,7 +219,8 @@ Executor: **[AntOptimization.Benchmark](AntOptimization.Benchmark/)** (console, 
 dotnet run -c Release --project AntOptimization.Benchmark -- --out datasets/comparacao
 ```
 
-Roda os quatro algoritmos sobre as mesmas instâncias e a mesma matriz, mede o tempo de parede e
+Roda os cinco procedimentos — ACO padrão, **ACO ajustada**, Vizinho Mais Próximo, 2-Opt e
+Algoritmo Genético — sobre as mesmas instâncias e a mesma matriz, mede o tempo de parede e
 grava `runs.csv`, `instances.csv`, `summary.csv`, `convergence.csv` e `metadata.json` em
 `datasets/comparacao/` (também fora do versionamento). Pontos, sementes do ACO e do AG derivam todos
 da semente mestra, então uma nova execução reproduz os mesmos números — para isso o
@@ -203,6 +252,57 @@ execuções atingem o ótimo; taxa de acerto cai de 99,9% (n=5) para 20,9% (n=15
 > O `argmin` por instância escolhe pela ordem das linhas, não pelo mérito. A formulação correta é
 > regredir o `gap_percent` a partir de features + hiperparâmetros.
 
+## Modelo de recomendação de hiperparâmetros (seção 4.5)
+
+Script: **[docs/tools/train_model.py](docs/tools/train_model.py)** (precisa de `pandas` e
+`scikit-learn`). Lê `datasets/vitoria-es/runs.csv`, agrega as 3 repetições por
+(instância, configuração) e grava em `datasets/modelo/`: `aggregated.csv` (cache),
+`metrics.json`, `recommendations.csv` e `per_size.csv`.
+
+**Resultado, em uma linha: a recomendação por instância NÃO supera uma única configuração global.**
+
+| Política | Gap | Margem recuperada | Tempo |
+|---|---|---|---|
+| Configuração padrão (α=1, β=2, m=20, ρ=0,5, 100 it.) | 1,045% | — | 7,6 ms |
+| Recomendação por instância (floresta aleatória) | 0,582% | 80,2% | 32,9 ms |
+| Configuração global (α=0,5, β=2, m=40, ρ=0,3, 200 it.) | **0,579%** | **80,8%** | 33,9 ms |
+| Oráculo | 0,468% | 100% | — |
+
+Diferem em 32 de 330 instâncias (18 a favor do modelo, 14 contra), Wilcoxon **p = 0,98**.
+
+Por que: o Spearman dentro da instância é +0,54 (+0,67 em n ≥ 10), ou seja, o modelo **ordena** bem
+— mas o sinal é o componente *geral*, que a configuração global já codifica. Centrar o alvo na média
+da instância piora (74,7% → 69,7%), o que confirma o diagnóstico. Além disso, n = 5 a 7 (90
+instâncias) têm gap zero em todas as configurações: não há margem.
+
+**Armadilhas que já foram corrigidas aqui — não refazer:**
+- Não alimentar o modelo com `optimal_distance_m`, `nearest_neighbor_gap_percent` nem
+  `two_opt_gap_percent`: vazam o ótimo, que não existe na hora da predição.
+- A melhor configuração global tem de ser escolhida **só com o treino** de cada partição.
+- Restringir as candidatas às k melhores parecia ganhar com k = 3; o ganho sumiu na validação
+  aninhada. Era seleção de hiperparâmetro sobre o teste.
+- Não medir tempo de execução com outra coisa rodando: a primeira medição do benchmark saiu com o
+  dobro do tempo porque o treino do modelo ocupava as 12 threads.
+
+### A configuração ajustada não extrapola
+
+| n | ACO padrão | ACO ajustada |
+|---|---|---|
+| 10 | 0,03% | **0,00%** |
+| 15 | 2,22% | **0,74%** |
+| 30 | **3,29%** | 6,29% |
+| 50 | **2,69%** | 13,49% |
+
+Por isso `ACOParameters.ForInstanceSize(n)` usa a ajustada só até 15 pontos (`TunedMaxPoints`). O
+limiar é a borda da faixa medida, não um cruzamento estimado — não há tamanhos entre 15 e 30 no
+experimento.
+
+### Na aplicação
+- `GET /api/routes/aco-presets` devolve as duas configurações com a procedência de cada uma.
+- `OptimizationRequest.AcoParameters` (opcional) sobrepõe a escolha automática; o controlador valida.
+- Painel "Parâmetros da ACO" na tela do mapa: Automático / Ajustada / Literatura / Manual, com aviso
+  quando a ajustada é usada acima de 15 pontos.
+
 ## Histórico
 
 | Data | O que foi feito |
@@ -213,3 +313,7 @@ execuções atingem o ótimo; taxa de acerto cai de 99,9% (n=5) para 20,9% (n=15
 | 09/11/2026 | Artigo atualizado: seções 3.4, 3.6, 3.7 e 3.8 revisadas; seções 4.3, 4.4 e 4.5 escritas com os dados reais; Tabelas 2 e 3 e Figura 8 preenchidas; Resumo, Abstract e Considerações Finais parcialmente completados. |
 | 09/11/2026 | Criado o `AntOptimization.Benchmark` e executado o experimento de comparação (40 instâncias, 880 execuções). Tabela 1, seções 4.2 e 4.3, Figura 7, Resumo, Abstract e conclusões completados. `GeneticAlgorithmEngine` ganhou semente opcional (107 testes). |
 | 09/11/2026 | Capturas de tela das Figuras 4, 5 e 6 e parágrafo de 4.1. Restam a identificação dos autores, a conferência das referências e o corte de uma página. |
+| 09/11/2026 | Treinado o modelo substituto de recomendação de hiperparâmetros (`docs/tools/train_model.py`). **Resultado negativo para a predição por instância**, que empata com uma única configuração global (p = 0,98). Nova seção 4.5, Tabela 4, Resumo, Abstract, limitações e conclusões reescritos. Benchmark ganhou a ACO ajustada (1.280 execuções) e revelou que a configuração ajustada **não extrapola** acima de 15 pontos. Aplicação passou a escolher a configuração pelo tamanho da instância, com endpoint de presets e painel de parâmetros na tela do mapa. Figuras 5 e 6 recapturadas. 128 testes no back-end e 185 no front-end. |
+| 10/11/2026 | Introdução alinhada ao resultado: hipótese declarada, terceira questão de pesquisa reformulada, objetivo geral e sexto objetivo específico incluindo o modelo, parágrafo de relevância corrigido. Seção 4.6 confronta o resultado com o No Free Lunch; Considerações Finais respondem à hipótese. Documento foi a 30 páginas antes das Referências. |
+| 10/11/2026 | Título reescrito (inclui malha viária real e recomendação de hiperparâmetros; "outras heurísticas" → "algoritmos"). Orçamento de páginas resolvido: de 30 para **25 até as Referências**, por compactação da Tabela 1 e da Tabela 3, migração de dois quadros de referência para apêndices, reorganização dos fluxogramas em duas colunas e compressão de prosa. Corrigida a seção 4.1, que dizia "parâmetros padrão" quando a aplicação usa a configuração ajustada em 8 pontos. |
+| 10/11/2026 | Referências conferidas uma a uma contra as fontes. Três correções: local do Davis (1985) para Los Altos, número de artigo em Smith-Miles (2008) e data de acesso da WHATWG. Travessão do MAX–MIN uniformizado. |

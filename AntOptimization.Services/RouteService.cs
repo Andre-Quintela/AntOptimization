@@ -24,7 +24,7 @@ public class RouteService : IRouteService
 
         var distanceMatrix = await _distanceMatrixService.GetDistanceMatrixAsync(locations);
 
-        var (bestTour, bestDistance) = _acoService.Optimize(distanceMatrix, request.StartLocationIndex);
+        var (bestTour, bestDistance) = _acoService.Optimize(distanceMatrix, request.StartLocationIndex, request.AcoParameters?.ToParameters());
 
         var orderedLocations = bestTour.Select(i => locations[i]).ToList();
 
@@ -50,7 +50,7 @@ public class RouteService : IRouteService
 
         var distanceMatrix = await _distanceMatrixService.GetDistanceMatrixAsync(locations);
 
-        var (bestTour, bestDistance, history) = _acoService.OptimizeWithHistory(distanceMatrix, request.StartLocationIndex);
+        var (bestTour, bestDistance, history) = _acoService.OptimizeWithHistory(distanceMatrix, request.StartLocationIndex, request.AcoParameters?.ToParameters());
 
         foreach (var snapshot in history)
         {

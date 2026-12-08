@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { OptimizationRequest, OptimizationResponse, VisualEvent, CompareOptimizationResponse } from '../models/route.models';
+import { OptimizationRequest, OptimizationResponse, VisualEvent, CompareOptimizationResponse, AcoPresetsResponse } from '../models/route.models';
 
 @Injectable({
   providedIn: 'root'
@@ -10,6 +10,11 @@ export class RouteService {
   private readonly apiUrl = '/api/routes';
 
   constructor(private http: HttpClient) {}
+
+  /** Conjuntos de parametros oferecidos pela interface, com a procedencia de cada um. */
+  getAcoPresets(): Observable<AcoPresetsResponse> {
+    return this.http.get<AcoPresetsResponse>(`${this.apiUrl}/aco-presets`);
+  }
 
   optimizeRoute(request: OptimizationRequest): Observable<OptimizationResponse> {
     return this.http.post<OptimizationResponse>(`${this.apiUrl}/optimize`, request);

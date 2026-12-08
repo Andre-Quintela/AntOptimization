@@ -7,7 +7,7 @@ import { RouteService } from '../../services/route.service';
 import { GeocodingService } from '../../services/geocoding.service';
 import { LocationStateService } from '../../services/location-state.service';
 import { PointsStorageService } from '../../services/points-storage.service';
-import { LocationDto, IterationEvent } from '../../models/route.models';
+import { LocationDto, IterationEvent, AcoParameters, AcoPreset } from '../../models/route.models';
 import { GeocodingResult } from '../../models/geocoding.models';
 import { MapViewComponent } from '../../components/map-view/map-view.component';
 import { SearchBoxComponent } from '../../components/search-box/search-box.component';
@@ -54,6 +54,14 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
   private drawerIsDragging = false;
   private drawerDragStartTime = 0;
 
+  /** Seletor de hiperparametros da ACO. 'auto' deixa o servidor escolher pelo tamanho. */
+  acoMode: 'auto' | 'tuned' | 'literature' | 'custom' = 'auto';
+  acoPresets: AcoPreset[] = [];
+  customParameters: AcoParameters = { alpha: 1, beta: 2, numberOfAnts: 20, evaporationRate: 0.5, iterations: 100 };
+  parametersOpen = false;
+  /** Maior instancia em que a configuracao ajustada foi medida; acima disso ela perde para a padrao. */
+  readonly tunedMaxPoints = 15;
+
   visualMode = false;
   isVisualizing = false;
   currentIteration = 0;
@@ -69,6 +77,20 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
     private locationState: LocationStateService,
     private pointsStorage: PointsStorageService
   ) {
+    this.routeService.getAcoPresets()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.acoPresets = response.presets;
+          const tuned = response.presets.find(p => p.name === 'tuned');
+          if (tuned) {
+            this.customParameters = { ...tuned.parameters };
+          }
+        },
+        // Sem os presets a tela continua funcionando: o modo 'auto' nao depende deles.
+        error: () => { this.acoPresets = []; }
+      });
+
     this.mobileSearchSubject$.pipe(
       debounceTime(400),
       distinctUntilChanged(),
@@ -200,6 +222,42 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
       `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}</span>${startBtn}`;
   }
 
+  /** undefined no modo 'auto': o servidor aplica a regra por tamanho de instancia. */
+  get selectedParameters(): AcoParameters | undefined {
+    if (this.acoMode === 'auto') return undefined;
+    if (this.acoMode === 'custom') return { ...this.customParameters };
+    return this.acoPresets.find(p => p.name === this.acoMode)?.parameters;
+  }
+
+  get selectedPresetDescription(): string | null {
+    return this.acoPresets.find(p => p.name === this.acoMode)?.description ?? null;
+  }
+
+  /** A configuracao ajustada so foi validada ate 15 pontos; acima disso a tela avisa. */
+  get tunedOutOfRange(): boolean {
+    return this.acoMode === 'tuned' && this.locations.length > this.tunedMaxPoints;
+  }
+
+  get parametersSummary(): string {
+    const p = this.selectedParameters;
+    if (!p) {
+      return this.locations.length > this.tunedMaxPoints
+        ? 'Automático: padrão da literatura'
+        : 'Automático: ajustada';
+    }
+    return `α=${p.alpha} β=${p.beta} m=${p.numberOfAnts} ρ=${p.evaporationRate} it=${p.iterations}`;
+  }
+
+  setAcoMode(mode: 'auto' | 'tuned' | 'literature' | 'custom'): void {
+    // Ao entrar no modo manual, parte dos valores que estavam em uso, nao de um estado antigo.
+    if (mode === 'custom') {
+      const current = this.selectedParameters
+        ?? this.acoPresets.find(p => p.name === 'tuned')?.parameters;
+      if (current) this.customParameters = { ...current };
+    }
+    this.acoMode = mode;
+  }
+
   optimizeRoute(): void {
     if (this.locations.length < 2) {
       this.errorMessage = 'Adicione pelo menos 2 pontos no mapa.';
@@ -213,7 +271,8 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
     }
     this.routeService.optimizeRoute({
       locations: this.locations,
-      startLocationIndex: this.startIndex ?? undefined
+      startLocationIndex: this.startIndex ?? undefined,
+      acoParameters: this.selectedParameters
     }).subscribe({
       next: (response) => {
         this.isOptimizing = false;
@@ -237,7 +296,8 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
     this.clearRoute();
     const subscription = this.routeService.optimizeRouteVisual({
       locations: this.locations,
-      startLocationIndex: this.startIndex ?? undefined
+      startLocationIndex: this.startIndex ?? undefined,
+      acoParameters: this.selectedParameters
     }).subscribe({
       next: (event) => {
         if (event.type === 'iteration') {

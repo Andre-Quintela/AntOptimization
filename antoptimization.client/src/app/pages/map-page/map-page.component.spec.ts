@@ -11,7 +11,7 @@ import { GeocodingService } from '../../services/geocoding.service';
 import { LocationStateService } from '../../services/location-state.service';
 import { PointsStorageService, SavedPoints } from '../../services/points-storage.service';
 import { MapViewComponent } from '../../components/map-view/map-view.component';
-import { OptimizationResponse, IterationEvent, VisualOptimizationResult } from '../../models/route.models';
+import { OptimizationResponse, IterationEvent, VisualOptimizationResult, AcoPresetsResponse } from '../../models/route.models';
 import { GeocodingResult } from '../../models/geocoding.models';
 
 // ---------------------------------------------------------------------------
@@ -85,6 +85,20 @@ const mockGeocodingResult: GeocodingResult = {
 describe('MapPageComponent', () => {
   let component: MapPageComponent;
   let fixture: ComponentFixture<MapPageComponent>;
+  const acoPresetsStub = (): AcoPresetsResponse => ({
+    defaultPreset: 'tuned',
+    presets: [
+      {
+        name: 'tuned', label: 'Ajustada', description: 'Configuração ajustada.',
+        parameters: { alpha: 0.5, beta: 2, numberOfAnts: 40, evaporationRate: 0.3, iterations: 200 }
+      },
+      {
+        name: 'literature', label: 'Padrão da literatura', description: 'Valores da literatura.',
+        parameters: { alpha: 1, beta: 2, numberOfAnts: 20, evaporationRate: 0.5, iterations: 100 }
+      }
+    ]
+  });
+
   let routeServiceSpy: jasmine.SpyObj<RouteService>;
   let geocodingServiceSpy: jasmine.SpyObj<GeocodingService>;
   let locationStateSpy: jasmine.SpyObj<LocationStateService>;
@@ -93,7 +107,10 @@ describe('MapPageComponent', () => {
   let mapStub: ReturnType<typeof createMapStub>;
 
   beforeEach(async () => {
-    routeServiceSpy = jasmine.createSpyObj('RouteService', ['optimizeRoute', 'optimizeRouteVisual']);
+    routeServiceSpy = jasmine.createSpyObj('RouteService', [
+      'optimizeRoute', 'optimizeRouteVisual', 'getAcoPresets'
+    ]);
+    routeServiceSpy.getAcoPresets.and.returnValue(of(acoPresetsStub()));
     geocodingServiceSpy = jasmine.createSpyObj('GeocodingService', ['search']);
     geocodingServiceSpy.search.and.returnValue(of([]));
     locationStateSpy = jasmine.createSpyObj('LocationStateService', ['sync']);
@@ -258,6 +275,93 @@ describe('MapPageComponent', () => {
       component.optimizeRoute();
       expect(component.errorMessage).toBeTruthy();
       expect(component.isOptimizing).toBeFalse();
+    });
+  });
+
+  describe('seleção de hiperparâmetros da ACO', () => {
+    const addTwoPoints = () => {
+      component.onMapClick({ lat: -19.9, lng: -43.9 });
+      component.onMapClick({ lat: -19.8, lng: -43.8 });
+    };
+
+    it('carrega os presets ao iniciar', () => {
+      expect(routeServiceSpy.getAcoPresets).toHaveBeenCalled();
+      expect(component.acoPresets.length).toBe(2);
+    });
+
+    it('não envia parâmetros no modo automático, deixando a escolha para o servidor', () => {
+      routeServiceSpy.optimizeRoute.and.returnValue(of(mockOptimizationResponse));
+      addTwoPoints();
+      component.optimizeRoute();
+      expect(routeServiceSpy.optimizeRoute).toHaveBeenCalledWith(
+        jasmine.objectContaining({ acoParameters: undefined })
+      );
+    });
+
+    it('envia os parâmetros do preset escolhido', () => {
+      routeServiceSpy.optimizeRoute.and.returnValue(of(mockOptimizationResponse));
+      addTwoPoints();
+      component.setAcoMode('tuned');
+      component.optimizeRoute();
+      expect(routeServiceSpy.optimizeRoute).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          acoParameters: { alpha: 0.5, beta: 2, numberOfAnts: 40, evaporationRate: 0.3, iterations: 200 }
+        })
+      );
+    });
+
+    it('envia os parâmetros manuais no modo custom', () => {
+      routeServiceSpy.optimizeRoute.and.returnValue(of(mockOptimizationResponse));
+      addTwoPoints();
+      component.setAcoMode('custom');
+      component.customParameters.iterations = 42;
+      component.optimizeRoute();
+      expect(routeServiceSpy.optimizeRoute).toHaveBeenCalledWith(
+        jasmine.objectContaining({ acoParameters: jasmine.objectContaining({ iterations: 42 }) })
+      );
+    });
+
+    it('o modo manual parte dos valores que estavam em uso', () => {
+      component.setAcoMode('literature');
+      component.setAcoMode('custom');
+      expect(component.customParameters.iterations).toBe(100);
+    });
+
+    it('não vaza a referência dos parâmetros manuais para a requisição', () => {
+      component.setAcoMode('custom');
+      const sent = component.selectedParameters;
+      expect(sent).not.toBe(component.customParameters);
+      expect(sent).toEqual(component.customParameters);
+    });
+
+    it('avisa quando a configuração ajustada é usada fora da faixa validada', () => {
+      component.setAcoMode('tuned');
+      addTwoPoints();
+      expect(component.tunedOutOfRange).toBeFalse();
+
+      for (let i = 0; i < component.tunedMaxPoints; i++) {
+        component.onMapClick({ lat: -19.9 + i * 0.01, lng: -43.9 });
+      }
+      expect(component.locations.length).toBeGreaterThan(component.tunedMaxPoints);
+      expect(component.tunedOutOfRange).toBeTrue();
+    });
+
+    it('o resumo no modo automático reflete a regra por tamanho', () => {
+      addTwoPoints();
+      expect(component.parametersSummary).toContain('ajustada');
+
+      for (let i = 0; i < component.tunedMaxPoints; i++) {
+        component.onMapClick({ lat: -19.9 + i * 0.01, lng: -43.9 });
+      }
+      expect(component.parametersSummary).toContain('literatura');
+    });
+
+    it('continua funcionando se o endpoint de presets falhar', () => {
+      routeServiceSpy.getAcoPresets.and.returnValue(throwError(() => new Error('offline')));
+      const fresh = TestBed.createComponent(MapPageComponent);
+      fresh.detectChanges();
+      expect(fresh.componentInstance.acoPresets).toEqual([]);
+      expect(fresh.componentInstance.selectedParameters).toBeUndefined();
     });
   });
 

@@ -12,11 +12,13 @@ using AntOptimization.Infrastructure.Services;
 namespace AntOptimization.Benchmark;
 
 /// <summary>
-/// Comparison experiment of the four optimization algorithms (section 3.7 of the article).
+/// Comparison experiment of the optimization algorithms (section 3.7 of the article).
 ///
-/// For every instance size, the same random instances are solved by Nearest Neighbor, 2-Opt, ACO and
-/// the Genetic Algorithm over the same cost matrix, measuring distance and wall-clock time. Points,
-/// ACO seeds and GA seeds all derive from one master seed, so the whole experiment is reproducible.
+/// For every instance size, the same random instances are solved by Nearest Neighbor, 2-Opt, the
+/// Genetic Algorithm and the ACO — twice, once with the literature defaults and once with
+/// <see cref="ACOParameters.Tuned"/>, the configuration selected over the hyperparameter dataset —
+/// all over the same cost matrix, measuring distance and wall-clock time. Points and every seed
+/// derive from one master seed, so the whole experiment is reproducible.
 ///
 /// Usage (from the repository root):
 ///   dotnet run -c Release --project AntOptimization.Benchmark -- --out datasets/comparacao
@@ -92,6 +94,7 @@ public static class Program
         new NearestNeighborEngine().Solve(matrix, FixedStart);
         new TwoOptEngine().Solve(matrix, FixedStart);
         new ACOEngine(options.AcoParameters, seed: 1).SolveWithMetrics(matrix, FixedStart);
+        new ACOEngine(options.TunedAcoParameters, seed: 1).SolveWithMetrics(matrix, FixedStart);
         new GeneticAlgorithmEngine(options.GaParameters, seed: 1).Solve(matrix, FixedStart);
         new ExactSolver(new ExactSolverLimits()).Solve(matrix, FixedStart);
     }
@@ -176,25 +179,12 @@ public static class Program
         results.Add(Measure(instance, "TwoOpt", 0,
             () => new TwoOptEngine().Solve(instance.Matrix, FixedStart)));
 
-        for (int repetition = 0; repetition < options.Repetitions; repetition++)
-        {
-            int acoSeed = SeedDerivation.ForRun(instance.Seed, "aco-default", repetition);
-            var engine = new ACOEngine(options.AcoParameters, acoSeed);
+        SolveWithAco(instance, options, curves, results,
+            "ACO", "aco-default", options.AcoParameters);
 
-            var watch = Stopwatch.StartNew();
-            var metrics = engine.SolveWithMetrics(instance.Matrix, FixedStart);
-            watch.Stop();
-
-            results.Add(new RunResult(instance, "ACO", repetition, metrics.BestDistance,
-                watch.Elapsed.TotalMilliseconds, acoSeed, metrics.BestIteration, metrics.BestTour));
-
-            if (repetition == 0)
-            {
-                for (int iteration = 0; iteration < metrics.ConvergenceCurve.Length; iteration++)
-                    curves.Add(new ConvergencePoint(instance.Index, instance.PointCount, repetition,
-                        iteration + 1, metrics.ConvergenceCurve[iteration]));
-            }
-        }
+        if (options.RunTuned)
+            SolveWithAco(instance, options, curves, results,
+                "AcoTuned", "aco-tuned", options.TunedAcoParameters);
 
         for (int repetition = 0; repetition < options.Repetitions; repetition++)
         {
@@ -206,6 +196,36 @@ public static class Program
 
         instance.BestFoundM = results.Min(r => r.DistanceM);
         return results;
+    }
+
+    /// <summary>
+    /// Runs the ACO <c>Repetitions</c> times with one parameter set. The seed key differs per
+    /// configuration, so the default and the tuned ACO explore independent random streams instead
+    /// of replaying the same one.
+    /// </summary>
+    private static void SolveWithAco(
+        InstanceResult instance, BenchmarkOptions options, List<ConvergencePoint> curves,
+        List<RunResult> results, string algorithm, string seedKey, ACOParameters parameters)
+    {
+        for (int repetition = 0; repetition < options.Repetitions; repetition++)
+        {
+            int acoSeed = SeedDerivation.ForRun(instance.Seed, seedKey, repetition);
+            var engine = new ACOEngine(parameters, acoSeed);
+
+            var watch = Stopwatch.StartNew();
+            var metrics = engine.SolveWithMetrics(instance.Matrix, FixedStart);
+            watch.Stop();
+
+            results.Add(new RunResult(instance, algorithm, repetition, metrics.BestDistance,
+                watch.Elapsed.TotalMilliseconds, acoSeed, metrics.BestIteration, metrics.BestTour));
+
+            if (repetition == 0)
+            {
+                for (int iteration = 0; iteration < metrics.ConvergenceCurve.Length; iteration++)
+                    curves.Add(new ConvergencePoint(instance.Index, instance.PointCount, algorithm,
+                        repetition, iteration + 1, metrics.ConvergenceCurve[iteration]));
+            }
+        }
     }
 
     /// <summary>All engines start from point 0, as in the dataset module.</summary>
@@ -267,10 +287,11 @@ public static class Program
     private static int AlgorithmOrder(string algorithm) => algorithm switch
     {
         "ACO" => 0,
-        "NearestNeighbor" => 1,
-        "TwoOpt" => 2,
-        "GeneticAlgorithm" => 3,
-        _ => 4,
+        "AcoTuned" => 1,
+        "NearestNeighbor" => 2,
+        "TwoOpt" => 3,
+        "GeneticAlgorithm" => 4,
+        _ => 5,
     };
 
     private static double StandardDeviation(List<double> values)
@@ -310,10 +331,11 @@ public static class Program
 
     private static void WriteConvergenceCsv(BenchmarkOptions options, List<ConvergencePoint> curves)
     {
-        var sb = new StringBuilder("instance_index,point_count,repetition,iteration,best_distance_m\n");
+        var sb = new StringBuilder(
+            "instance_index,point_count,algorithm,repetition,iteration,best_distance_m\n");
         foreach (var c in curves)
             sb.Append(CultureInfo.InvariantCulture,
-                $"{c.InstanceIndex},{c.PointCount},{c.Repetition},{c.Iteration},{c.BestDistanceM:0.###}\n");
+                $"{c.InstanceIndex},{c.PointCount},{c.Algorithm},{c.Repetition},{c.Iteration},{c.BestDistanceM:0.###}\n");
         File.WriteAllText(Path.Combine(options.OutputDirectory, "convergence.csv"), sb.ToString(), new UTF8Encoding(false));
     }
 
@@ -330,7 +352,7 @@ public static class Program
     {
         var metadata = new
         {
-            experiment = "Comparação entre algoritmos (ACO, Vizinho Mais Próximo, 2-Opt e Algoritmo Genético)",
+            experiment = "Comparação entre algoritmos (ACO padrão e ajustada, Vizinho Mais Próximo, 2-Opt e Algoritmo Genético)",
             generatedAtUtc = DateTime.UtcNow,
             region = new { options.Region.South, options.Region.West, options.Region.North, options.Region.East },
             regionAreaKm2 = Math.Round(options.Region.AreaKm2, 1),
@@ -342,6 +364,7 @@ public static class Program
             objective = "open_path",
             fixedStartIndex = FixedStart,
             aco = options.AcoParameters,
+            acoTuned = options.RunTuned ? options.TunedAcoParameters : null,
             ga = options.GaParameters,
             instances = instances.Count,
             runs = runs.Count,
@@ -361,6 +384,12 @@ public static class Program
         Console.WriteLine($"  repetições        : {options.Repetitions} (ACO e AG; NN e 2-Opt são determinísticos)");
         Console.WriteLine($"  distâncias        : {(options.UseOsrm ? "OSRM" : "Haversine")}");
         Console.WriteLine($"  semente mestra    : {options.MasterSeed}");
+        if (options.RunTuned)
+        {
+            var t = options.TunedAcoParameters;
+            Console.WriteLine($"  ACO ajustada      : α={t.Alpha} β={t.Beta} m={t.NumberOfAnts} " +
+                              $"ρ={t.EvaporationRate} iterações={t.Iterations}");
+        }
         Console.WriteLine();
     }
 
@@ -423,7 +452,8 @@ internal sealed record RunResult(
     double TimeMs, int? Seed, int? BestIteration, List<int> Tour);
 
 internal sealed record ConvergencePoint(
-    int InstanceIndex, int PointCount, int Repetition, int Iteration, double BestDistanceM);
+    int InstanceIndex, int PointCount, string Algorithm, int Repetition, int Iteration,
+    double BestDistanceM);
 
 internal sealed record SummaryRow(
     int PointCount, string Algorithm, int Instances, double MeanDistanceKm,

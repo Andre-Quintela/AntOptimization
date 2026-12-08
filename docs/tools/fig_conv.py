@@ -36,13 +36,24 @@ def font(sz, bold=False):
     return ImageFont.truetype(FB if bold else F, sz * S)
 
 
+# O convergence.csv passou a trazer tambem as curvas da ACO ajustada; a figura do artigo mostra a
+# configuracao padrao, entao as demais sao filtradas aqui.
+ALGORITHM = "ACO"
+
+
 def read_curves(path):
     """{(point_count, instance, repetition): [distancia por iteracao]}"""
     curves = defaultdict(list)
     with open(path, encoding="utf-8", newline="") as fh:
-        for row in csv.DictReader(fh):
+        reader = csv.DictReader(fh)
+        has_algorithm = "algorithm" in (reader.fieldnames or [])
+        for row in reader:
+            if has_algorithm and row["algorithm"] != ALGORITHM:
+                continue
             key = (int(row["point_count"]), int(row["instance_index"]), int(row["repetition"]))
             curves[key].append((int(row["iteration"]), float(row["best_distance_m"])))
+    if not curves:
+        raise SystemExit(f"nenhuma curva de {ALGORITHM} em {path}")
     return {k: [d for _, d in sorted(v)] for k, v in curves.items()}
 
 
