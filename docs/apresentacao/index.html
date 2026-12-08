@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AntRoute — Apresentação do TCC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070c; --bg2:#0b1020; --fg:#eef2f8; --mut:#8e9ab0; --dim:#5b6478; --line:rgba(255,255,255,.08);
+  --amber:#f59e0b; --gold:#fcd34d; --ember:#fb923c;
+  --aco:#3b82f6; --nn:#22c55e; --two:#f59e0b; --ga:#a855f7; --tuned:#06b6d4;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--fg);font-family:Inter,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--bg)}
+
+/* ---------- fundo vivo ---------- */
+.bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(120px);opacity:.38;mix-blend-mode:screen}
+.blob.a{width:900px;height:900px;background:#b45309;left:-300px;top:-350px;animation:drift 26s ease-in-out infinite alternate}
+.blob.b{width:800px;height:800px;background:#1d4ed8;right:-250px;bottom:-350px;animation:drift 32s ease-in-out infinite alternate-reverse}
+.blob.c{width:600px;height:600px;background:#7c3aed;left:45%;top:55%;opacity:.18;animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(180px,120px) scale(1.15)}}
+.grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:80px 80px;mask-image:radial-gradient(ellipse at center,#000 20%,transparent 75%);opacity:.55}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;padding:96px 140px 120px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:scale(1.035);transition:opacity .7s ease,transform .9s var(--ease),filter .7s ease,visibility 0s linear .9s}
+.slide.active{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .8s ease .12s,transform 1s var(--ease) .12s,visibility 0s}
+.slide.out{visibility:visible;opacity:0;transform:scale(.95);filter:blur(8px)}
+.slide.out.back{transform:scale(1.06)}
+
+.r{opacity:0}
+.slide.active .r{animation:rise 1s var(--ease) both;animation-delay:var(--d,0s)}
+.slide.out .r{opacity:1}
+@keyframes rise{from{opacity:0;transform:translateY(42px);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+.slide.active .pop{animation:pop .9s var(--ease) both;animation-delay:var(--d,0s)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.slide.active .slideL{animation:slideL 1s var(--ease) both;animation-delay:var(--d,0s)}
+@keyframes slideL{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}
+
+/* ---------- tipografia ---------- */
+.kicker{font:600 22px/1 "Space Grotesk",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);display:flex;align-items:center;gap:18px}
+.kicker::before{content:"";width:46px;height:2px;background:linear-gradient(90deg,var(--amber),transparent)}
+h2{font:700 76px/1.04 "Space Grotesk",sans-serif;letter-spacing:-.025em;margin:22px 0 46px}
+h2 em,.grad{font-style:normal;background:linear-gradient(100deg,var(--gold),var(--ember) 45%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{margin:0}
+.big{font-size:44px;line-height:1.3;font-weight:300;color:#dfe5f0}
+.big b{font-weight:600;color:#fff}
+.mut{color:var(--mut)}
+.row{display:flex;gap:70px}
+.col{display:flex;flex-direction:column;min-width:0}
+.grow{flex:1;min-height:0}
+.center{align-items:center;justify-content:center}
+.note{font-size:20px;color:var(--dim);margin-top:auto}
+.mono{font-family:"JetBrains Mono",monospace}
+
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:28px;backdrop-filter:blur(14px);box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
+
+/* ---------- capa ---------- */
+canvas.full{position:absolute;inset:0;width:100%;height:100%}
+.hero{padding:0}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 80% at 22% 50%,rgba(5,7,12,.92) 30%,rgba(5,7,12,.35) 70%,transparent);pointer-events:none}
+.hero-in{position:relative;z-index:2;padding:0 160px;margin:auto 0;max-width:1300px}
+.brand{font:700 210px/.95 "Space Grotesk",sans-serif;letter-spacing:-.05em;margin:26px 0 30px}
+.brand span{background:linear-gradient(100deg,var(--gold),var(--ember),#f472b6,var(--gold));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.lead{font-size:46px;line-height:1.22;font-weight:500;max-width:1100px}
+.sub{font-size:28px;color:var(--mut);margin-top:22px}
+.author{margin-top:70px;display:flex;flex-direction:column;gap:10px;font-size:30px}
+.author span{color:var(--mut);font-size:24px}
+.hint{position:absolute;z-index:3;left:160px;bottom:120px;font-size:19px;color:var(--dim);letter-spacing:.04em}
+
+/* ---------- slide 2: fatorial ---------- */
+.fbars{display:flex;flex-direction:column;gap:26px;justify-content:center}
+.fb-title{font-size:22px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.fbar{display:grid;grid-template-columns:110px 1fr 250px;align-items:center;gap:24px}
+.fn{font:600 34px "Space Grotesk";color:#fff;text-align:right}
+.fn small{font-size:18px;color:var(--mut);font-weight:400}
+.bar{height:30px;border-radius:99px;background:rgba(255,255,255,.05);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--ember) 60%,#ef4444);box-shadow:0 0 24px rgba(251,146,60,.5);transition:width 1.6s var(--ease) var(--d,0s)}
+.slide.active .bar i,.slide.out .bar i{width:var(--w)}
+.slide.out .bar i{transition:none}
+.fv{font:600 28px "Space Grotesk";color:var(--gold)}
+.fact{margin-top:60px;padding:34px 40px;font-size:30px;line-height:1.4}
+.fact-n{display:block;font:700 84px/1 "Space Grotesk";margin-bottom:14px}
+.callout{margin-top:40px;font-size:28px;color:#cbd3e1}
+.callout b{color:var(--gold)}
+
+/* ---------- slide 3: ruas ---------- */
+.feat{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:34px}
+.feat li{display:flex;gap:26px;align-items:flex-start;font-size:31px;line-height:1.35;color:#d5dcea}
+.feat li b{color:#fff}
+.ico{flex:none;width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font:700 26px "Space Grotesk";background:linear-gradient(135deg,rgba(245,158,11,.25),rgba(245,158,11,.05));border:1px solid rgba(245,158,11,.4);color:var(--gold)}
+.flow{animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-48}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.active .draw{animation:draw var(--t,1.8s) var(--ease) var(--d,0s) forwards}
+.slide.out .draw{stroke-dashoffset:0}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------- slide 4: ACO ---------- */
+.steps{display:flex;flex-direction:column;gap:22px}
+.step{display:flex;gap:26px;padding:22px 30px;align-items:center}
+.step .num{flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font:700 30px "Space Grotesk";color:#111;background:linear-gradient(135deg,var(--gold),var(--ember));box-shadow:0 0 30px rgba(251,146,60,.5)}
+.step h3{margin:0 0 6px;font:600 32px "Space Grotesk"}
+.step p{font-size:23px;color:var(--mut);line-height:1.35}
+.step code{font-family:"JetBrains Mono";color:var(--gold);font-size:22px}
+.formula{margin-top:28px;padding:26px 34px;display:flex;align-items:center;gap:22px;font:400 34px "Space Grotesk";color:#fff}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-size:30px}
+.frac span:first-child{border-bottom:2px solid rgba(255,255,255,.6);padding:0 10px 6px}
+.frac span:last-child{padding:6px 10px 0}
+.formula sup{font-size:.6em;color:var(--gold)}
+.formula sub{font-size:.55em}
+.simbox{position:relative;flex:1;border-radius:32px;overflow:hidden}
+.simbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:28px;top:28px;right:28px;display:flex;gap:18px;align-items:stretch;z-index:2}
+.hud .glass{padding:16px 22px;border-radius:18px}
+.hud .lbl{font-size:15px;text-transform:uppercase;letter-spacing:.12em;color:var(--mut)}
+.hud .val{font:700 38px "Space Grotesk";margin-top:4px}
+.hud canvas{position:static;width:260px;height:60px;display:block;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:12px}
+.chip{padding:10px 18px;border-radius:99px;font-size:20px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#d7deea}
+.chip b{color:var(--gold);font-weight:600}
+.simfoot{position:absolute;left:28px;right:28px;bottom:26px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.btn{font:600 20px Inter;color:#111;background:linear-gradient(135deg,var(--gold),var(--ember));border:0;border-radius:99px;padding:14px 26px;cursor:pointer;box-shadow:0 10px 30px -8px rgba(251,146,60,.7)}
+.btn:hover{filter:brightness(1.1)}
+
+/* ---------- slide 5: arquitetura ---------- */
+.onion{position:relative;width:690px;height:690px;flex:none;margin-top:-20px}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);display:flex;justify-content:center}
+.slide.active .ring{animation:ring 1.1s var(--ease) both;animation-delay:var(--d)}
+@keyframes ring{from{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-20deg)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.ring::before{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px dashed var(--c);opacity:.55;animation:spin 60s linear infinite}
+.ring:nth-child(2)::before{animation-direction:reverse;animation-duration:45s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring .rl{margin-top:20px;text-align:center;font:600 25px "Space Grotesk";color:var(--c)}
+.ring .rl small{display:block;font:400 17px Inter;color:var(--mut);margin-top:4px}
+.ring.core{align-items:center;background:radial-gradient(circle,rgba(245,158,11,.4),rgba(245,158,11,.08) 70%);box-shadow:0 0 90px rgba(245,158,11,.35)}
+.ring.core .rl{margin:0;color:#fff;font-size:30px}
+.ring.core .rl small{color:#fde68a}
+.techs{display:flex;flex-direction:column;gap:34px;justify-content:center}
+.techs h4{margin:0 0 14px;font:600 20px "Space Grotesk";letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.kpis{display:flex;gap:26px}
+.kpi{padding:24px 30px;flex:1}
+.kpi .n{font:700 64px/1 "Space Grotesk"}
+.kpi .t{font-size:21px;color:var(--mut);margin-top:8px}
+
+/* ---------- slide 6: algoritmos ---------- */
+.algos{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;flex:1}
+.algo{padding:30px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.algo::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c);box-shadow:0 0 30px var(--c)}
+.algo .type{font-size:17px;text-transform:uppercase;letter-spacing:.14em;color:var(--c);font-weight:600}
+.algo h3{font:700 36px/1.1 "Space Grotesk";margin:10px 0 12px}
+.algo p{font-size:21px;color:var(--mut);line-height:1.4}
+.algo svg{margin-top:auto;width:100%;height:auto}
+.algo .gap{font:600 22px "Space Grotesk";margin-top:10px;color:var(--c)}
+.exact{margin-top:28px;padding:22px 34px;display:flex;gap:30px;align-items:center;font-size:25px}
+.exact b{color:var(--gold)}
+.tag{font-size:16px;text-transform:uppercase;letter-spacing:.14em;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:8px 16px}
+
+/* ---------- telas ---------- */
+.shot{flex:1.5;perspective:2200px;display:flex;align-items:center}
+.browser{width:100%;border-radius:22px;overflow:hidden;background:#0d1322;border:1px solid rgba(255,255,255,.12);box-shadow:0 60px 140px -40px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.04),0 0 120px -40px rgba(59,130,246,.5);transform:rotateY(-16deg) rotateX(7deg) scale(.9);opacity:0;transition:transform 1.6s var(--ease) .25s,opacity 1s ease .25s}
+.slide.active .browser,.slide.out .browser{transform:rotateY(-5deg) rotateX(2deg);opacity:1}
+.bbar{height:46px;display:flex;align-items:center;gap:10px;padding:0 20px;background:#111a2e;border-bottom:1px solid rgba(255,255,255,.06)}
+.bbar i{width:13px;height:13px;border-radius:50%;background:#ff5f57}
+.bbar i:nth-child(2){background:#febc2e}.bbar i:nth-child(3){background:#28c840}
+.bbar span{margin-left:18px;flex:1;max-width:520px;height:28px;border-radius:8px;background:rgba(255,255,255,.06);font:15px/28px Inter;color:var(--mut);padding:0 14px}
+.browser img{display:block;width:100%}
+.side{flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px}
+.pill{display:flex;gap:18px;align-items:center;padding:20px 26px;font-size:25px;line-height:1.3}
+.pill .dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c,var(--amber));box-shadow:0 0 18px var(--c,var(--amber))}
+.stats{display:flex;gap:20px}
+.stat{flex:1;padding:22px 24px}
+.stat .n{font:700 52px/1 "Space Grotesk"}
+.stat .t{font-size:19px;color:var(--mut);margin-top:8px}
+pre.code{margin:0;padding:26px 30px;font:400 20px/1.55 "JetBrains Mono",monospace;color:#cfd8e8;white-space:pre;min-height:330px}
+pre.code .k{color:#7dd3fc}.code .s{color:var(--gold)}.code .c{color:var(--dim)}
+.caret{display:inline-block;width:11px;height:22px;background:var(--gold);vertical-align:-4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- pipeline ---------- */
+.pipe{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:18px;margin-top:10px}
+.pipe .track{position:absolute;left:6%;right:6%;top:58px;height:3px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+.pipe .track::after{content:"";position:absolute;top:0;bottom:0;width:240px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:travel 2.6s linear infinite}
+@keyframes travel{from{left:-240px}to{left:100%}}
+.node{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.node .o{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;font:700 34px "Space Grotesk";background:radial-gradient(circle at 35% 30%,#1f2940,#0b1020);border:2px solid rgba(245,158,11,.55);box-shadow:0 0 0 8px rgba(245,158,11,.06),0 0 40px rgba(245,158,11,.25);color:var(--gold)}
+.node h4{margin:22px 0 8px;font:600 24px/1.2 "Space Grotesk"}
+.node p{font-size:18px;color:var(--mut);line-height:1.35}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:56px}
+.counter{padding:28px 32px}
+.counter .n{font:700 76px/1 "Space Grotesk"}
+.counter .t{font-size:22px;color:var(--mut);margin-top:10px}
+.gridline{margin-top:28px;font-size:22px;color:var(--mut);text-align:center}
+.gridline b{color:#dfe5f0;font-weight:500}
+
+/* ---------- resultados ---------- */
+.legend{display:flex;gap:30px;font-size:21px;color:#cfd6e3;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:10px}
+.legend i{width:16px;height:16px;border-radius:5px;background:var(--c)}
+.panels{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;flex:1;margin-top:30px}
+.panel{padding:28px 28px 24px;display:flex;flex-direction:column}
+.panel h3{margin:0 0 4px;font:700 40px "Space Grotesk"}
+.panel .ref{font-size:17px;color:var(--mut);margin-bottom:22px}
+.hb{margin-bottom:20px}
+.hb .top{display:flex;justify-content:space-between;font-size:20px;margin-bottom:8px}
+.hb .top b{font-family:"Space Grotesk";font-weight:600}
+.hb .bar{height:22px}
+.hb .bar i{background:var(--c);box-shadow:0 0 20px var(--c)}
+.hb.win .top b{color:#fff}
+.hb.win .top b::before{content:"★ ";color:var(--gold)}
+.panel{justify-content:space-between}.panel .ref{margin-bottom:8px}
+.hb .ms{font-size:15px;color:var(--dim);margin-top:5px}
+
+.chart{width:100%;height:auto;overflow:visible}
+.chart text{font-family:Inter;fill:#8e9ab0}
+.chart .ax{stroke:rgba(255,255,255,.1)}
+
+.heat{display:grid;grid-template-columns:90px repeat(4,1fr);gap:12px;align-items:center}
+.heat .h{font:600 26px "Space Grotesk";color:var(--mut);text-align:center}
+.cell{height:118px;border-radius:18px;display:grid;place-items:center;font:700 36px "Space Grotesk";color:#fff;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 40px -10px var(--c)}
+.cell.best{outline:3px solid #fff;outline-offset:4px}
+
+.policy{display:flex;flex-direction:column;gap:30px}
+.pol .top{display:flex;justify-content:space-between;align-items:baseline;font-size:27px;margin-bottom:12px}
+.pol .top b{font:700 36px "Space Grotesk"}
+.pol .bar{height:40px;border-radius:14px}
+.pol .bar i{border-radius:14px;background:var(--c);box-shadow:0 0 30px -4px var(--c)}
+.pol .sub2{font-size:18px;color:var(--dim);margin-top:6px}
+.pval{padding:46px 50px;text-align:center}
+.pval .n{font:700 112px/1 "Space Grotesk";white-space:nowrap}
+.pval .t{font-size:26px;color:var(--mut);margin-top:16px;line-height:1.4}
+
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.ccard{padding:40px 36px}
+.ccard .big-n{font:700 72px/1 "Space Grotesk";margin-bottom:20px}
+.ccard h3{margin:0 0 12px;font:600 31px/1.2 "Space Grotesk"}
+.ccard p{font-size:22px;line-height:1.45;color:var(--mut)}
+
+/* ---------- interface ---------- */
+#progress{position:absolute;left:0;top:0;height:4px;width:0;background:linear-gradient(90deg,var(--gold),var(--ember),#f472b6);box-shadow:0 0 18px rgba(251,146,60,.8);transition:width .8s var(--ease);z-index:20}
+#foot{position:absolute;left:140px;right:140px;bottom:44px;display:flex;justify-content:space-between;align-items:center;z-index:20;font:500 19px "Space Grotesk";color:var(--dim);pointer-events:none}
+#foot .logo{display:flex;align-items:center;gap:12px;letter-spacing:.04em}
+#foot .logo b{color:var(--mut)}
+#foot .logo i{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 14px var(--amber)}
+#foot .nav{display:flex;align-items:center;gap:18px;pointer-events:auto}
+#foot button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cfd6e3;font-size:20px;cursor:pointer}
+#foot button:hover{background:rgba(255,255,255,.1)}
+#count{min-width:90px;text-align:center}
+#notes{position:absolute;left:140px;right:140px;bottom:110px;z-index:30;padding:26px 34px;font-size:24px;line-height:1.5;color:#e5e9f2;background:rgba(8,11,20,.92);border:1px solid rgba(245,158,11,.35);border-radius:20px;display:none}
+#notes.on{display:block}
+#notes h5{margin:0 0 8px;font:600 15px Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+body.idle{cursor:none}
+body.static *,body.static *::before,body.static *::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div><div class="grid"></div></div>
+  <div id="progress"></div>
+
+  <!-- 1 · CAPA -->
+  <section class="slide hero" data-notes="Apresente-se e diga o título. 'Nos próximos minutos vou mostrar a aplicação AntRoute, como ela funciona por dentro e os principais resultados.' Ao fundo roda uma colônia de formigas de verdade.">
+    <canvas class="full" data-sim="hero"></canvas>
+    <div class="hero-in">
+      <div class="kicker r">Trabalho de Conclusão de Curso · FAESA · 2026</div>
+      <h1 class="brand r" style="--d:.15s">Ant<span>Route</span></h1>
+      <p class="lead r" style="--d:.35s">Otimização do caixeiro-viajante por colônia de formigas sobre malha viária real</p>
+      <p class="sub r" style="--d:.5s">aplicação web · comparação entre algoritmos · recomendação de hiperparâmetros</p>
+      <div class="author r" style="--d:.75s"><b>André Luiz Quintela Santos · Guilherme Ambrozio Bicaris</b><span>Orientador: Gabriel Soares Baptista</span></div>
+    </div>
+    <div class="hint r" style="--d:1.4s">← → navegar &nbsp;·&nbsp; F tela cheia &nbsp;·&nbsp; N notas</div>
+  </section>
+
+  <!-- 2 · PROBLEMA -->
+  <section class="slide" data-notes="O problema é simples de enunciar, mas o número de rotas cresce de forma fatorial. Com 15 pontos já passa de 1 trilhão. Por isso busca exata só vai até ~15 pontos; acima disso, metaheurísticas.">
+    <div class="kicker r">01 · O problema</div>
+    <h2 class="r" style="--d:.1s">Problema do <em>caixeiro-viajante</em></h2>
+    <div class="row grow">
+      <div class="col" style="flex:.85">
+        <p class="big r" style="--d:.25s">Dado um conjunto de locais, qual ordem de visita percorre a <b>menor distância</b>?</p>
+        <div class="fact glass r" style="--d:1.9s"><span class="fact-n grad">~77 anos</span>para testar todas as rotas de <b>20 pontos</b>, a um bilhão de rotas por segundo.</div>
+      </div>
+      <div class="col fbars" style="flex:1.15">
+        <div class="fb-title r" style="--d:.3s">Rotas possíveis (n!) · escala logarítmica</div>
+        <div class="fbar r" style="--d:.40s"><span class="fn">5 <small>pts</small></span><div class="bar"><i style="--w:3.2%;--d:.55s"></i></div><span class="fv">120</span></div>
+        <div class="fbar r" style="--d:.55s"><span class="fn">10</span><div class="bar"><i style="--w:10.2%;--d:.7s"></i></div><span class="fv">3,6 milhões</span></div>
+        <div class="fbar r" style="--d:.70s"><span class="fn">15</span><div class="bar"><i style="--w:18.8%;--d:.85s"></i></div><span class="fv">1,3 trilhão</span></div>
+        <div class="fbar r" style="--d:.85s"><span class="fn">20</span><div class="bar"><i style="--w:28.5%;--d:1s"></i></div><span class="fv">2,4 quintilhões</span></div>
+        <div class="fbar r" style="--d:1.0s"><span class="fn">30</span><div class="bar"><i style="--w:50.3%;--d:1.15s"></i></div><span class="fv">2,7 × 10³²</span></div>
+        <div class="fbar r" style="--d:1.15s"><span class="fn">50</span><div class="bar"><i style="--w:100%;--d:1.3s"></i></div><span class="fv">3,0 × 10⁶⁴</span></div>
+        <div class="callout r" style="--d:2.2s">→ Neste trabalho, o ótimo exato (Held-Karp) é calculado até <b>15 pontos</b>. Acima disso: <b>metaheurísticas</b>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · RUAS REAIS -->
+  <section class="slide" data-notes="As distâncias não são em linha reta: vêm das ruas, pelo OSRM. Mão única e conversões deixam a matriz assimétrica (A→B ≠ B→A). O caminho é aberto, não volta à origem. Haversine fica como alternativa.">
+    <div class="kicker r">02 · O diferencial</div>
+    <h2 class="r" style="--d:.1s">Ruas reais, <em>não linhas retas</em></h2>
+    <div class="row grow">
+      <ul class="feat col" style="flex:1;justify-content:center">
+        <li class="r" style="--d:.3s"><span class="ico">↯</span><span>Distâncias pelas <b>ruas</b>, calculadas pelo <b>OSRM</b> sobre o OpenStreetMap</span></li>
+        <li class="r" style="--d:.5s"><span class="ico">⇄</span><span>Mão única e conversões: <b>matriz assimétrica</b>, com d(A,B) ≠ d(B,A)</span></li>
+        <li class="r" style="--d:.7s"><span class="ico">→</span><span>Caminho <b>aberto</b>: a rota não volta ao ponto de partida</span></li>
+        <li class="r" style="--d:.9s"><span class="ico">◌</span><span>Alternativa sem rede: distância de <b>Haversine</b> (linha reta)</span></li>
+      </ul>
+      <div class="col center" style="flex:1.05">
+        <svg viewBox="0 0 900 640" class="chart r" style="--d:.2s">
+          <defs>
+            <marker id="ab" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#60a5fa"/></marker>
+            <marker id="ba" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fbbf24"/></marker>
+            <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <g stroke="rgba(255,255,255,.07)" stroke-width="26" stroke-linecap="round">
+            <path d="M80 140H840M80 300H840M80 460H840M80 560H840"/>
+            <path d="M160 80V600M320 80V600M400 80V600M560 80V600M640 80V600M720 80V600"/>
+          </g>
+          <path d="M160 520L720 140" stroke="#5b6478" stroke-width="3" stroke-dasharray="8 12" fill="none"/>
+          <text x="470" y="318" font-size="20" transform="rotate(-34 470 318)">linha reta</text>
+          <path class="draw" pathLength="1" style="--d:.6s" d="M160 520H400V300H560V140H700" stroke="#60a5fa" stroke-width="7" fill="none" stroke-linejoin="round" marker-end="url(#ab)" filter="url(#glow)"/>
+          <path class="draw" pathLength="1" style="--d:1.4s" d="M720 160V460H320V560H160V540" stroke="#fbbf24" stroke-width="7" fill="none" stroke-linejoin="round" marker-end="url(#ba)" filter="url(#glow)"/>
+          <path class="flow" d="M160 520H400V300H560V140H700" stroke="#dbeafe" stroke-width="2.5" fill="none" stroke-dasharray="6 18" opacity=".8"/>
+          <path class="flow" d="M720 160V460H320V560H160V540" stroke="#fef3c7" stroke-width="2.5" fill="none" stroke-dasharray="6 18" opacity=".8"/>
+          <circle cx="160" cy="520" r="22" fill="#0b1020" stroke="#fff" stroke-width="4"/><text x="160" y="528" text-anchor="middle" font-size="24" font-weight="700" style="fill:#fff">A</text>
+          <circle cx="720" cy="140" r="22" fill="#0b1020" stroke="#fff" stroke-width="4"/><text x="720" y="148" text-anchor="middle" font-size="24" font-weight="700" style="fill:#fff">B</text>
+          <g class="pop" style="--d:1.1s"><rect x="420" y="190" width="150" height="52" rx="14" fill="rgba(59,130,246,.18)" stroke="#60a5fa"/><text x="495" y="224" text-anchor="middle" font-size="24" font-weight="600" style="fill:#bfdbfe">A → B</text></g>
+          <g class="pop" style="--d:1.9s"><rect x="430" y="480" width="150" height="52" rx="14" fill="rgba(251,191,36,.16)" stroke="#fbbf24"/><text x="505" y="514" text-anchor="middle" font-size="24" font-weight="600" style="fill:#fde68a">B → A</text></g>
+          <text x="450" y="630" text-anchor="middle" font-size="18">ilustração: a volta pode seguir outro caminho e custar outra distância</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · ACO -->
+  <section class="slide" data-notes="Cada formiga monta uma rota escolhendo o próximo ponto por probabilidade: mais feromônio e menor distância, mais chance. O feromônio evapora e as rotas curtas depositam mais. Mostre a simulação ao vivo convergindo; o botão reinicia.">
+    <div class="kicker r">03 · O algoritmo</div>
+    <h2 class="r" style="--d:.1s;margin-bottom:36px">Como as <em>formigas</em> encontram o caminho</h2>
+    <div class="row grow" style="gap:56px">
+      <div class="col" style="flex:.9">
+        <div class="steps">
+          <div class="step glass slideL" style="--d:.3s"><div class="num">1</div><div><h3>Construir</h3><p>Cada formiga monta uma rota, sorteando o próximo ponto pela probabilidade abaixo.</p></div></div>
+          <div class="step glass slideL" style="--d:.5s"><div class="num">2</div><div><h3>Evaporar</h3><p><code>τ ← (1 − ρ) · τ</code> &nbsp;caminhos pouco usados perdem força.</p></div></div>
+          <div class="step glass slideL" style="--d:.7s"><div class="num">3</div><div><h3>Depositar</h3><p><code>τ += Q / L</code> &nbsp;rotas mais curtas deixam mais feromônio.</p></div></div>
+        </div>
+        <div class="formula glass r" style="--d:1s">
+          <span>P(i→j) =</span>
+          <span class="frac"><span>τ<sub>ij</sub><sup>α</sup> · η<sub>ij</sub><sup>β</sup></span><span>Σ<sub>k</sub> τ<sub>ik</sub><sup>α</sup> · η<sub>ik</sub><sup>β</sup></span></span>
+          <span class="mut" style="font-size:24px;margin-left:10px">η = 1 / d</span>
+        </div>
+      </div>
+      <div class="simbox glass pop" style="flex:1.1;--d:.35s">
+        <canvas data-sim="demo"></canvas>
+        <div class="hud">
+          <div class="glass"><div class="lbl">Iteração</div><div class="val" id="h-it">0</div></div>
+          <div class="glass"><div class="lbl">Melhoria da melhor rota</div><div class="val grad" id="h-imp">0,0%</div></div>
+          <div class="glass" style="margin-left:auto"><div class="lbl">Convergência</div><canvas id="h-spark" width="520" height="120"></canvas></div>
+        </div>
+        <div class="simfoot">
+          <div class="chips"><span class="chip"><b>α</b> = 1</span><span class="chip"><b>β</b> = 2</span><span class="chip"><b>ρ</b> = 0,5</span><span class="chip"><b>m</b> = 20 formigas</span></div>
+          <button class="btn" id="h-reset">↻ Reiniciar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · ARQUITETURA -->
+  <section class="slide" data-notes="Clean Architecture: no centro o Domínio com os algoritmos, sem dependências externas. Serviços orquestram, Infraestrutura fala com OSRM e SQLite, IoC liga tudo. Back-end .NET 10, front-end Angular 18, testes e deploy no Azure via GitHub Actions.">
+    <div class="kicker r">04 · Engenharia</div>
+    <h2 class="r" style="--d:.1s"><em>Clean Architecture</em> de ponta a ponta</h2>
+    <div class="row grow" style="align-items:center;gap:90px">
+      <div class="onion">
+        <div class="ring" style="--c:#a855f7;width:690px;height:690px;--d:.2s;background:radial-gradient(circle,transparent 60%,rgba(168,85,247,.08))"><div class="rl">Server · Client<small>ASP.NET Core API + SSE · Angular 18 SPA</small></div></div>
+        <div class="ring" style="--c:#3b82f6;width:520px;height:520px;--d:.4s;background:radial-gradient(circle,transparent 55%,rgba(59,130,246,.1))"><div class="rl">Infrastructure · IoC<small>OSRM · SQLite + EF Core · injeção de dependências</small></div></div>
+        <div class="ring" style="--c:#22c55e;width:350px;height:350px;--d:.6s;background:radial-gradient(circle,transparent 50%,rgba(34,197,94,.12))"><div class="rl">Services<small>orquestração dos algoritmos</small></div></div>
+        <div class="ring core" style="--c:#f59e0b;width:190px;height:190px;--d:.8s"><div class="rl">Domain<small>algoritmos<br>zero dependências</small></div></div>
+      </div>
+      <div class="techs col" style="flex:1">
+        <div class="r" style="--d:.9s"><h4>Back-end</h4><div class="chips"><span class="chip">.NET 10</span><span class="chip">C# 14</span><span class="chip">ASP.NET Core</span><span class="chip">Server-Sent Events</span><span class="chip">EF Core + SQLite</span></div></div>
+        <div class="r" style="--d:1.05s"><h4>Front-end</h4><div class="chips"><span class="chip">Angular 18</span><span class="chip">Leaflet + OpenStreetMap</span><span class="chip">Chart.js</span><span class="chip">Photon (geocodificação)</span></div></div>
+        <div class="r" style="--d:1.2s"><h4>Qualidade e entrega</h4><div class="chips"><span class="chip">xUnit + Moq</span><span class="chip">Jasmine + Karma</span><span class="chip">GitHub Actions</span><span class="chip">Azure Web Apps</span></div></div>
+        <div class="kpis r" style="--d:1.4s">
+          <div class="kpi glass"><div class="n grad" data-count="128">0</div><div class="t">testes no back-end</div></div>
+          <div class="kpi glass"><div class="n grad" data-count="185">0</div><div class="t">testes no front-end</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · ALGORITMOS -->
+  <section class="slide" data-notes="Quatro algoritmos comparados: ACO, o foco; Vizinho Mais Próximo, guloso; 2-Opt, busca local que desfaz cruzamentos; e Algoritmo Genético. Os métodos exatos dão o ótimo de referência até 15 pontos. As rotas nos cartões são calculadas ao vivo, no navegador.">
+    <div class="kicker r">05 · Os competidores</div>
+    <h2 class="r" style="--d:.1s">Quatro algoritmos, <em>o mesmo mapa</em></h2>
+    <div class="algos">
+      <div class="algo glass r" style="--c:var(--aco);--d:.25s"><div class="type">Metaheurística</div><h3>Colônia de Formigas</h3><p>Inteligência de enxame: feromônio + distância guiam a construção das rotas.</p><svg data-mini="aco" viewBox="0 0 340 230"></svg><div class="gap" data-gap="aco"></div></div>
+      <div class="algo glass r" style="--c:var(--nn);--d:.4s"><div class="type">Construtivo guloso</div><h3>Vizinho Mais Próximo</h3><p>Sempre vai para o ponto mais perto ainda não visitado. Rápido, mas míope.</p><svg data-mini="nn" viewBox="0 0 340 230"></svg><div class="gap" data-gap="nn"></div></div>
+      <div class="algo glass r" style="--c:var(--two);--d:.55s"><div class="type">Busca local</div><h3>2-Opt</h3><p>Parte do Vizinho Mais Próximo e inverte trechos para desfazer cruzamentos.</p><svg data-mini="two" viewBox="0 0 340 230"></svg><div class="gap" data-gap="two"></div></div>
+      <div class="algo glass r" style="--c:var(--ga);--d:.7s"><div class="type">Evolutivo</div><h3>Algoritmo Genético</h3><p>População de rotas, seleção por torneio, cruzamento OX e mutação por troca.</p><svg data-mini="ga" viewBox="0 0 340 230"></svg><div class="gap" data-gap="ga"></div></div>
+    </div>
+    <div class="exact glass r" style="--d:.95s"><span class="tag">Referência exata</span><span><b>Força bruta</b> até 10 pontos</span><span class="mut">·</span><span><b>Held-Karp</b> até 15 pontos</span><span class="mut" style="margin-left:auto;font-size:19px">rotas dos cartões calculadas agora, no navegador, sobre 14 pontos</span></div>
+  </section>
+
+  <!-- 7 · TELA DO MAPA -->
+  <section class="slide" data-notes="DEMO: importe o CSV dos 8 pontos de Vitória, mostre o painel de parâmetros (Automático) e clique em Otimizar rota. Rota segue as ruas: ~23,5 km em poucos milissegundos.">
+    <div class="kicker r">06 · A aplicação</div>
+    <h2 class="r" style="--d:.1s" >Do mapa à <em>rota otimizada</em></h2>
+    <div class="row grow" style="gap:70px">
+      <div class="shot"><div class="browser"><div class="bbar"><i></i><i></i><i></i><span>AntRoute · Mapa</span></div><img src="../tools/fig_tela_mapa.png" alt="Tela do mapa com a rota otimizada"></div></div>
+      <div class="side">
+        <div class="pill glass slideL" style="--d:.7s"><span class="dot"></span>Busca de endereço, clique no mapa ou importação de CSV</div>
+        <div class="pill glass slideL" style="--d:.85s"><span class="dot"></span>Ponto de partida fixo opcional</div>
+        <div class="pill glass slideL" style="--d:1s"><span class="dot"></span>Parâmetros: Automático · Ajustada · Literatura · Manual</div>
+        <div class="stats r" style="--d:1.25s">
+          <div class="stat glass"><div class="n" data-count="8">0</div><div class="t">pontos em Vitória</div></div>
+          <div class="stat glass"><div class="n grad" data-count="23.53" data-dec="2">0</div><div class="t">km pelas ruas</div></div>
+          <div class="stat glass"><div class="n" data-count="24" data-suffix=" ms">0</div><div class="t">de otimização</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · MODO VISUAL -->
+  <section class="slide" data-notes="DEMO: ative o Modo visual. Cada iteração chega por Server-Sent Events: linhas finas são as formigas, a destacada é a melhor rota até ali. Dá para ver a exploração no início e a convergência no fim.">
+    <div class="kicker r">07 · A aplicação</div>
+    <h2 class="r" style="--d:.1s">Modo visual: <em>as formigas ao vivo</em></h2>
+    <div class="row grow" style="gap:70px">
+      <div class="shot"><div class="browser"><div class="bbar"><i></i><i></i><i></i><span>AntRoute · Modo visual</span></div><img src="../tools/fig_tela_visual.png" alt="Modo visual da ACO"></div></div>
+      <div class="side">
+        <div class="pill glass slideL" style="--d:.6s;--c:var(--aco)"><span class="dot"></span><span>Cada iteração é enviada pelo servidor via <b>Server-Sent Events</b></span></div>
+        <div class="glass r" style="--d:.9s;border-radius:22px;overflow:hidden">
+          <div class="bbar" style="background:rgba(255,255,255,.03)"><i></i><i></i><i></i><span class="mono">POST /api/routes/optimize-visual</span></div>
+          <pre class="code" id="sse"></pre>
+        </div>
+        <div class="pill glass slideL" style="--d:1.1s"><span class="dot"></span>50 ms entre eventos para uma animação suave</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · COMPARAÇÃO -->
+  <section class="slide" data-notes="DEMO: Comparar Algoritmos. Os quatro resolvem a mesma matriz. Gráficos de distância e tempo e o gap relativo ao melhor. Aqui ACO, 2-Opt e Genético empatam; o Vizinho Mais Próximo fica 5,6% acima.">
+    <div class="kicker r">08 · A aplicação</div>
+    <h2 class="r" style="--d:.1s">Comparação <em>lado a lado</em></h2>
+    <div class="row grow" style="gap:70px">
+      <div class="shot" style="flex:1.7"><div class="browser"><div class="bbar"><i></i><i></i><i></i><span>AntRoute · Dashboard</span></div><img src="../tools/fig_tela_comparacao.png" alt="Dashboard de comparação"></div></div>
+      <div class="side">
+        <div class="pill glass slideL" style="--d:.6s"><span class="dot"></span>Mesma matriz de distâncias para os 4</div>
+        <div class="pill glass slideL" style="--d:.75s"><span class="dot"></span>Tempo de execução e gap relativo ao melhor</div>
+        <div class="pill glass slideL" style="--d:.9s"><span class="dot"></span>Cada rota no mapa com a cor do algoritmo</div>
+        <div class="stat glass r" style="--d:1.15s"><div class="n" style="color:var(--nn)">+<span data-count="5.61" data-dec="2">0</span>%</div><div class="t">Vizinho Mais Próximo neste exemplo; ACO, 2-Opt e Genético empatam</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · DATASET -->
+  <section class="slide" data-notes="Módulo de geração de dataset, base experimental. Para cada instância: sorteia pontos, monta a matriz, extrai 23 características, calcula o ótimo exato e roda a ACO em 324 configurações com repetições. Tudo derivado de uma semente mestra: reproduzível.">
+    <div class="kicker r">09 · A base experimental</div>
+    <h2 class="r" style="--d:.1s">Uma fábrica de <em>experimentos</em></h2>
+    <div class="pipe">
+      <div class="track"></div>
+      <div class="node pop" style="--d:.25s"><div class="o">01</div><h4>Região</h4><p>retângulo no mapa</p></div>
+      <div class="node pop" style="--d:.4s"><div class="o">02</div><h4>Pontos</h4><p>sorteio com semente</p></div>
+      <div class="node pop" style="--d:.55s"><div class="o">03</div><h4>Matriz</h4><p>OSRM ou Haversine</p></div>
+      <div class="node pop" style="--d:.7s"><div class="o">04</div><h4>Características</h4><p>23 por instância</p></div>
+      <div class="node pop" style="--d:.85s"><div class="o">05</div><h4>Ótimo exato</h4><p>força bruta / Held-Karp</p></div>
+      <div class="node pop" style="--d:1s"><div class="o">06</div><h4>ACO × grade</h4><p>324 configs × 3 rep.</p></div>
+      <div class="node pop" style="--d:1.15s"><div class="o">07</div><h4>Exportação</h4><p>SQLite → CSV / ZIP</p></div>
+    </div>
+    <div class="counters">
+      <div class="counter glass r" style="--d:1.3s"><div class="n grad" data-count="330">0</div><div class="t">instâncias, de 5 a 15 pontos</div></div>
+      <div class="counter glass r" style="--d:1.45s"><div class="n grad" data-count="320760">0</div><div class="t">execuções da ACO</div></div>
+      <div class="counter glass r" style="--d:1.6s"><div class="n grad" data-count="324">0</div><div class="t">configurações de hiperparâmetros</div></div>
+      <div class="counter glass r" style="--d:1.75s"><div class="n grad" data-count="100" data-suffix="%">0</div><div class="t">reproduzível por semente (FNV-1a)</div></div>
+    </div>
+    <div class="gridline r" style="--d:2s">Grade: <b>α</b> {0,5; 1; 2} × <b>β</b> {1; 2; 5} × <b>formigas</b> {10; 20; 40} × <b>ρ</b> {0,1; 0,3; 0,5; 0,7} × <b>iterações</b> {50; 100; 200} &nbsp;·&nbsp; Grande Vitória/ES, distâncias OSRM</div>
+  </section>
+
+  <!-- 11 · RESULTADO COMPARAÇÃO -->
+  <section class="slide" data-notes="1.280 execuções em 40 instâncias. A ACO vence nos quatro tamanhos (0,03% a 3,3%). 2-Opt logo atrás e quase instantâneo. Vizinho Mais Próximo 8% a 12%. O Genético degrada até 41% com 50 pontos.">
+    <div class="kicker r">10 · Resultado</div>
+    <h2 class="r" style="--d:.1s;margin-bottom:22px">A ACO <em>vence nos quatro tamanhos</em></h2>
+    <div class="row r" style="--d:.2s;justify-content:space-between;align-items:center">
+      <div class="legend"><span style="--c:var(--aco)"><i></i>ACO</span><span style="--c:var(--two)"><i></i>2-Opt</span><span style="--c:var(--nn)"><i></i>Vizinho Mais Próximo</span><span style="--c:var(--ga)"><i></i>Algoritmo Genético</span></div>
+      <div class="mut" style="font-size:21px">gap médio (%) · menor é melhor · ACO vence em 23 das 40 instâncias</div>
+    </div>
+    <div class="panels" id="cmp"></div>
+    <div class="note r" style="--d:1.6s;margin-top:18px">Gap em relação ao ótimo exato em 10 e 15 pontos; em 30 e 50, à menor distância obtida por qualquer dos cinco procedimentos (incluindo a ACO ajustada). Tempo médio por execução abaixo de cada barra.</div>
+  </section>
+
+  <!-- 12 · CONVERGÊNCIA -->
+  <section class="slide" data-notes="Convergência média da ACO: com 10 pontos parte de ~10% acima do final e estabiliza por volta da iteração 15; com 50 parte de ~69% e precisa de ~25 iterações para chegar perto do valor final. Iteração média da melhor solução: 9,7 (n=10) a 53,9 (n=50). A melhor distância nunca piora entre iterações.">
+    <div class="kicker r">11 · Resultado</div>
+    <h2 class="r" style="--d:.1s">Quanto maior a instância, <em>mais iterações</em></h2>
+    <div class="row grow" style="align-items:center">
+      <div class="glass r" style="flex:1.6;padding:34px 40px 24px;--d:.2s">
+        <svg class="chart" id="conv" viewBox="0 0 1100 560"></svg>
+      </div>
+      <div class="col" style="flex:.8;gap:24px">
+        <div class="legend r" style="--d:.4s;flex-direction:column;gap:16px;font-size:26px">
+          <span style="--c:var(--aco)"><i></i>n = 10</span><span style="--c:var(--two)"><i></i>n = 15</span><span style="--c:var(--nn)"><i></i>n = 30</span><span style="--c:var(--ga)"><i></i>n = 50</span>
+        </div>
+        <div class="stat glass r" style="--d:2.2s"><div class="n grad">9,7 → 53,9</div><div class="t">iteração média da melhor solução, de 10 para 50 pontos</div></div>
+        <p class="mut r" style="--d:2.4s;font-size:21px;line-height:1.45">Excesso médio sobre a melhor distância final da própria execução; parâmetros da literatura (α = 1, β = 2, m = 20, ρ = 0,5).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · SENSIBILIDADE -->
+  <section class="slide" data-notes="320.760 execuções, todas comparadas com o ótimo exato. Os hiperparâmetros importam muito: melhor configuração 0,57%, pior 7,05%. A configuração clássica da literatura ficou em 139º de 324.">
+    <div class="kicker r">12 · Resultado</div>
+    <h2 class="r" style="--d:.1s">Hiperparâmetros <em>mudam tudo</em></h2>
+    <div class="row grow" style="gap:80px">
+      <div class="col" style="flex:1.15">
+        <div class="mut r" style="--d:.2s;font-size:21px;margin-bottom:18px">Gap médio (%) por β × ρ · 26.730 execuções por célula</div>
+        <div class="heat" id="heat"></div>
+      </div>
+      <div class="col" style="flex:.85;gap:24px;justify-content:center">
+        <div class="stat glass r" style="--d:1.2s"><div class="n"><span class="grad" data-count="0.566" data-dec="2" data-suffix="%">0</span> <span class="mut" style="font-size:32px">vs</span> <span style="color:#f87171" data-count="7.053" data-dec="2" data-suffix="%">0</span></div><div class="t">melhor vs pior configuração: <b style="color:#fff">12× de diferença</b></div></div>
+        <div class="stat glass r" style="--d:1.4s"><div class="n"><span data-count="139">0</span>º <span class="mut" style="font-size:30px">de 324</span></div><div class="t">posição da configuração clássica da literatura</div></div>
+        <div class="stat glass r" style="--d:1.6s"><div class="n grad" data-count="67.6" data-dec="1" data-suffix="%">0</div><div class="t">das execuções atingem o ótimo exato</div></div>
+        <div class="glass r" style="--d:1.8s;padding:22px 24px">
+          <div class="t mut" style="font-size:19px;margin-bottom:12px">Taxa de acerto do ótimo</div>
+          <div class="hb"><div class="top"><span>5 pontos</span><b>99,9%</b></div><div class="bar"><i style="--w:99.9%;--d:2s;--c:var(--nn)"></i></div></div>
+          <div class="hb" style="margin:0"><div class="top"><span>15 pontos</span><b>20,9%</b></div><div class="bar"><i style="--w:20.9%;--d:2.2s;--c:#f87171"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · RECOMENDAÇÃO -->
+  <section class="slide" data-notes="Um modelo de ML que olha as características da instância recomenda hiperparâmetros melhores que uma configuração fixa? Não: 0,582% contra 0,579%, p = 0,98. As duas reduzem o gap da padrão em ~45%. O modelo ordena bem (Spearman +0,54), mas aprende o componente geral, que a configuração global já captura.">
+    <div class="kicker r">13 · A pergunta de pesquisa</div>
+    <h2 class="r" style="--d:.1s">Machine learning escolhe <em>melhor que uma configuração fixa?</em></h2>
+    <div class="row grow" style="gap:80px;align-items:center">
+      <div class="policy col" style="flex:1.3">
+        <div class="pol r" style="--d:.3s"><div class="top"><span>Configuração padrão (literatura)</span><b data-count="1.045" data-dec="3" data-suffix="%">0</b></div><div class="bar"><i style="--w:100%;--d:.5s;--c:#64748b"></i></div></div>
+        <div class="pol r" style="--d:.5s"><div class="top"><span>Recomendação por instância <span class="mut">(floresta aleatória)</span></span><b data-count="0.582" data-dec="3" data-suffix="%" style="color:#c4b5fd">0</b></div><div class="bar"><i style="--w:55.7%;--d:.7s;--c:var(--ga)"></i></div></div>
+        <div class="pol r" style="--d:.7s"><div class="top"><span>Uma configuração global ajustada</span><b data-count="0.579" data-dec="3" data-suffix="%" style="color:var(--gold)">0</b></div><div class="bar"><i style="--w:55.4%;--d:.9s;--c:var(--amber)"></i></div><div class="sub2">α = 0,5 · β = 2 · m = 40 · ρ = 0,3 · 200 iterações</div></div>
+        <div class="pol r" style="--d:.9s"><div class="top"><span class="mut">Oráculo (limite teórico)</span><b class="mut" data-count="0.468" data-dec="3" data-suffix="%">0</b></div><div class="bar"><i style="--w:44.8%;--d:1.1s;--c:#334155"></i></div></div>
+      </div>
+      <div class="col" style="flex:.7;gap:26px">
+        <div class="pval glass pop" style="--d:1.5s"><div class="n grad">p = 0,98</div><div class="t">Wilcoxon: <b style="color:#fff">sem diferença</b> entre modelo e configuração global</div></div>
+        <div class="stat glass r" style="--d:1.9s"><div class="n">−<span data-count="45">0</span>%</div><div class="t">de gap em relação à configuração padrão, nas duas políticas</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · NÃO EXTRAPOLA -->
+  <section class="slide" data-notes="A configuração ajustada ganha até 15 pontos, mas com 30 e 50 pontos fica pior que a da literatura (6,3% e 13,5%). Por isso o modo Automático troca de configuração acima de 15 pontos.">
+    <div class="kicker r">14 · Consequência prática</div>
+    <h2 class="r" style="--d:.1s">A configuração ajustada <em>não extrapola</em></h2>
+    <div class="row grow" style="align-items:center;gap:70px">
+      <div class="glass r" style="flex:1.55;padding:30px 40px 20px;--d:.2s">
+        <svg class="chart" viewBox="0 0 1000 560">
+          <rect x="60" y="30" width="450" height="440" fill="rgba(6,182,212,.07)"/>
+          <rect x="510" y="30" width="450" height="440" fill="rgba(59,130,246,.07)"/>
+          <text x="285" y="62" text-anchor="middle" font-size="20" style="fill:#67e8f9">Automático usa a ajustada</text>
+          <text x="735" y="62" text-anchor="middle" font-size="20" style="fill:#93c5fd">Automático usa a da literatura</text>
+          <g class="ax"><path d="M60 460H960M60 320H960M60 180H960"/></g>
+          <text x="48" y="466" text-anchor="end" font-size="18">0%</text><text x="48" y="326" text-anchor="end" font-size="18">5%</text><text x="48" y="186" text-anchor="end" font-size="18">10%</text>
+          <text x="160" y="515" text-anchor="middle" font-size="22">10 pts</text><text x="400" y="515" text-anchor="middle" font-size="22">15 pts</text><text x="640" y="515" text-anchor="middle" font-size="22">30 pts</text><text x="880" y="515" text-anchor="middle" font-size="22">50 pts</text>
+          <path d="M510 30V470" stroke="rgba(255,255,255,.35)" stroke-dasharray="6 8"/>
+          <polyline class="draw" pathLength="1" style="--d:.7s;--t:2.2s" points="160,459.2 400,397.8 640,367.9 880,384.7" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linejoin="round"/>
+          <polyline class="draw" pathLength="1" style="--d:1s;--t:2.2s" points="160,460 400,439.3 640,283.9 880,82.3" fill="none" stroke="#06b6d4" stroke-width="6" stroke-linejoin="round"/>
+          <g class="pop" style="--d:2.4s">
+            <circle cx="160" cy="459.2" r="8" fill="#3b82f6"/><circle cx="400" cy="397.8" r="8" fill="#3b82f6"/><circle cx="640" cy="367.9" r="8" fill="#3b82f6"/><circle cx="880" cy="384.7" r="8" fill="#3b82f6"/>
+            <circle cx="160" cy="460" r="8" fill="#06b6d4"/><circle cx="400" cy="439.3" r="8" fill="#06b6d4"/><circle cx="640" cy="283.9" r="8" fill="#06b6d4"/><circle cx="880" cy="82.3" r="8" fill="#06b6d4"/>
+            <text x="400" y="384" text-anchor="middle" font-size="20" style="fill:#93c5fd">2,22%</text><text x="400" y="482" text-anchor="middle" font-size="20" style="fill:#67e8f9">0,74%</text>
+            <text x="640" y="400" text-anchor="middle" font-size="20" style="fill:#93c5fd">3,29%</text><text x="640" y="270" text-anchor="middle" font-size="20" style="fill:#67e8f9">6,29%</text>
+            <text x="880" y="418" text-anchor="middle" font-size="20" style="fill:#93c5fd">2,69%</text><text x="862" y="104" text-anchor="end" font-size="22" font-weight="700" style="fill:#67e8f9">13,49%</text>
+          </g>
+        </svg>
+      </div>
+      <div class="col" style="flex:.75;gap:24px">
+        <div class="legend r" style="--d:.4s;flex-direction:column;gap:14px;font-size:25px"><span style="--c:var(--tuned)"><i></i>ACO ajustada</span><span style="--c:var(--aco)"><i></i>ACO da literatura</span></div>
+        <div class="pill glass slideL" style="--d:1.6s;--c:var(--tuned)"><span class="dot"></span>Até 15 pontos a ajustada é melhor: 0,00% e 0,74%</div>
+        <div class="pill glass slideL" style="--d:1.8s;--c:#f87171"><span class="dot"></span>Acima disso piora: 6,29% e 13,49%, pior até que o Vizinho Mais Próximo em 50 pontos</div>
+        <div class="glass r mono" style="--d:2.1s;padding:20px 24px;font-size:19px;color:#cfd8e8;border-radius:18px">ACOParameters<span class="mut">.</span><span style="color:var(--gold)">ForInstanceSize</span>(n)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · CONCLUSÃO -->
+  <section class="slide" data-notes="Três entregas: a aplicação sobre ruas reais; o dataset reproduzível com 320 mil execuções; e a resposta sobre hiperparâmetros, em que uma configuração global bem escolhida empata com a recomendação por instância. Trabalhos futuros: instâncias maiores, características que distingam instâncias de mesmo porte, variantes ACS e MMAS com busca local 2-Opt e roteamento de veículos.">
+    <div class="kicker r">15 · Conclusão</div>
+    <h2 class="r" style="--d:.1s">O que este trabalho <em>entrega</em></h2>
+    <div class="cards3">
+      <div class="ccard glass r" style="--d:.3s"><div class="big-n grad">01</div><h3>Aplicação web sobre ruas reais</h3><p>Caixeiro-viajante com OSRM, colônia de formigas visível ao vivo e comparação entre quatro algoritmos.</p></div>
+      <div class="ccard glass r" style="--d:.5s"><div class="big-n grad">02</div><h3>Dataset reproduzível</h3><p>330 instâncias com ótimo exato e 320.760 execuções da ACO, prontas para pesquisa.</p></div>
+      <div class="ccard glass r" style="--d:.7s"><div class="big-n grad">03</div><h3>Resposta sobre hiperparâmetros</h3><p>Uma configuração global bem escolhida é tão boa quanto a recomendação por instância, e corta o gap da padrão em ~45%.</p></div>
+    </div>
+    <div class="r" style="--d:1s;margin-top:56px">
+      <div class="kicker" style="margin-bottom:22px">Trabalhos futuros</div>
+      <div class="chips" style="gap:16px"><span class="chip" style="font-size:24px;padding:14px 24px">Instâncias maiores</span><span class="chip" style="font-size:24px;padding:14px 24px">Características que distingam instâncias de mesmo porte</span><span class="chip" style="font-size:24px;padding:14px 24px">ACS, MMAS e ACO + 2-Opt</span><span class="chip" style="font-size:24px;padding:14px 24px">Roteamento de veículos</span></div>
+    </div>
+  </section>
+
+  <!-- 17 · OBRIGADO -->
+  <section class="slide hero" data-notes="Agradeça e encerre.">
+    <canvas class="full" data-sim="end"></canvas>
+    <div class="hero-in">
+      <div class="kicker r">AntRoute</div>
+      <h1 class="brand r" style="--d:.15s"><span>Obrigado!</span></h1>
+      <p class="lead r" style="--d:.4s">Perguntas?</p>
+      <div class="author r" style="--d:.65s"><b>André Luiz Quintela Santos · Guilherme Ambrozio Bicaris</b><span>Orientador: [NOME DO ORIENTADOR]</span></div>
+    </div>
+  </section>
+
+  <div id="notes"><h5>Notas do apresentador</h5><div id="notes-t"></div></div>
+  <div id="foot">
+    <div class="logo"><i></i><b>AntRoute</b>&nbsp;· TCC 2026</div>
+    <div class="nav"><button id="prev" aria-label="Anterior">←</button><span id="count">1 / 17</span><button id="next" aria-label="Próximo">→</button></div>
+  </div>
+</div>
+
+<script>
+/* =================== escala do palco =================== */
+if(/[?&]static/.test(location.search))document.body.classList.add('static');
+const stage=document.getElementById('stage');let stageScale=1;
+function fit(){stageScale=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*stageScale)/2}px,${(innerHeight-1080*stageScale)/2}px) scale(${stageScale})`}
+fit();
+
+/* =================== utilidades =================== */
+const fmt=(v,dec=0)=>v.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pathLen=(t,d)=>{let s=0;for(let i=1;i<t.length;i++)s+=d[t[i-1]][t[i]];return s};
+const distM=P=>P.map(a=>P.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])));
+
+function buildTour(tau,d,al,be,s,R){
+  const N=d.length,vis=new Uint8Array(N),t=[s],w=new Float64Array(N);vis[s]=1;let c=s;
+  for(let k=1;k<N;k++){let sum=0;
+    for(let j=0;j<N;j++){if(vis[j]){w[j]=0;continue}const v=Math.pow(tau[c][j],al)*Math.pow(1/(d[c][j]||1e-9),be);w[j]=v;sum+=v}
+    let r=R()*sum,nx=-1;for(let j=0;j<N;j++){if(vis[j])continue;nx=j;r-=w[j];if(r<=0)break}
+    t.push(nx);vis[nx]=1;c=nx}
+  return t}
+function nnTour(d,s=0){const n=d.length,v=new Uint8Array(n),t=[s];v[s]=1;for(let k=1;k<n;k++){const c=t[t.length-1];let b=-1;for(let j=0;j<n;j++)if(!v[j]&&(b<0||d[c][j]<d[c][b]))b=j;t.push(b);v[b]=1}return t}
+function twoOpt(t0,d){const t=t0.slice(),n=t.length;let imp=true;
+  while(imp){imp=false;
+    for(let i=-1;i<n-2;i++)for(let j=i+2;j<n;j++){
+      const a=i>=0?t[i]:-1,b=t[i+1],c=t[j],e=j+1<n?t[j+1]:-1;
+      const before=(a>=0?d[a][b]:0)+(e>=0?d[c][e]:0),after=(a>=0?d[a][c]:0)+(e>=0?d[b][e]:0);
+      if(after<before-1e-9){let x=i+1,y=j;while(x<y){[t[x],t[y]]=[t[y],t[x]];x++;y--}imp=true}}}
+  return t}
+function acoSolve(d,R,iters=60,ants=14){const N=d.length,tau=d.map(()=>new Float64Array(N).fill(1)),Q=pathLen(nnTour(d),d);let best=null,bl=Infinity;
+  for(let it=0;it<iters;it++){const T=[];for(let a=0;a<ants;a++){const t=buildTour(tau,d,1,2,Math.floor(R()*N),R);T.push([t,pathLen(t,d)])}
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++)tau[i][j]*=0.5;
+    for(const[t,L]of T){for(let k=1;k<N;k++){tau[t[k-1]][t[k]]+=Q/L;tau[t[k]][t[k-1]]+=Q/L}if(L<bl){bl=L;best=t}}}
+  return best}
+function gaSolve(d,R,pop=30,gens=40){const N=d.length;
+  const perm=()=>{const p=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=Math.floor(R()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p};
+  let P=Array.from({length:pop},perm);
+  const tour=()=>{let b=null;for(let k=0;k<3;k++){const c=P[Math.floor(R()*pop)];if(!b||pathLen(c,d)<pathLen(b,d))b=c}return b};
+  const ox=(p1,p2)=>{let a=Math.floor(R()*N),b=Math.floor(R()*N);if(a>b)[a,b]=[b,a];const c=new Array(N).fill(-1),u=new Set();for(let i=a;i<=b;i++){c[i]=p1[i];u.add(p1[i])}let k=(b+1)%N;for(let i=0;i<N;i++){const g=p2[(b+1+i)%N];if(!u.has(g)){c[k]=g;k=(k+1)%N}}return c};
+  for(let g=0;g<gens;g++){P=P.map(()=>{const c=ox(tour(),tour());if(R()<0.1){const i=Math.floor(R()*N),j=Math.floor(R()*N);[c[i],c[j]]=[c[j],c[i]]}return c})}
+  return P.reduce((b,c)=>pathLen(c,d)<pathLen(b,d)?c:b)}
+
+/* =================== simulação ao vivo da colônia =================== */
+class AntSim{
+  constructor(cv,o={}){this.cv=cv;this.ctx=cv.getContext('2d');
+    this.o=Object.assign({n:30,ants:20,alpha:1,beta:2,rho:0.5,seg:3,maxIter:60,hold:150,pad:50,minSep:70,nodeR:5,phero:'245,158,11',best:'255,240,200',onIter:null,onReset:null},o);
+    this.running=false;this.size();this.reset()}
+  size(){const k=(devicePixelRatio||1)*stageScale;this.w=this.cv.offsetWidth;this.h=this.cv.offsetHeight;this.cv.width=Math.max(1,Math.round(this.w*k));this.cv.height=Math.max(1,Math.round(this.h*k));this.ctx.setTransform(k,0,0,k,0,0)}
+  reset(){const{n,pad,minSep}=this.o,pT=this.o.padT??pad,pL=this.o.padL??pad,pB=this.o.padB??pad,P=[];let tries=0,sep=minSep;
+    while(P.length<n&&tries<20000){tries++;if(tries%3000===0)sep*=.85;const p=[pL+Math.random()*(this.w-pL-pad),pT+Math.random()*(this.h-pT-pB)];if(P.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>sep))P.push(p)}
+    this.P=P;this.n=P.length;this.d=distM(P);this.tau=P.map(()=>new Float64Array(this.n).fill(1));
+    this.Q=pathLen(nnTour(this.d),this.d);this.best=null;this.bestLen=Infinity;this.first=null;this.iter=0;this.hist=[];this.holdT=0;this.state='run';this.newIter();
+    this.o.onReset&&this.o.onReset(this)}
+  newIter(){this.tours=[];this.lens=[];for(let a=0;a<this.o.ants;a++){const t=buildTour(this.tau,this.d,this.o.alpha,this.o.beta,Math.floor(Math.random()*this.n),Math.random);this.tours.push(t);this.lens.push(pathLen(t,this.d))}this.t=0}
+  endIter(){const N=this.n,ev=1-this.o.rho;for(let i=0;i<N;i++)for(let j=0;j<N;j++)this.tau[i][j]*=ev;
+    this.tours.forEach((t,a)=>{const dep=this.Q/this.lens[a];for(let k=1;k<N;k++){this.tau[t[k-1]][t[k]]+=dep;this.tau[t[k]][t[k-1]]+=dep}if(this.lens[a]<this.bestLen){this.bestLen=this.lens[a];this.best=t}});
+    if(this.first===null)this.first=this.bestLen;this.iter++;this.hist.push(this.bestLen);this.o.onIter&&this.o.onIter(this)}
+  step(){if(this.state==='hold'){if(++this.holdT>this.o.hold)this.reset();return}
+    this.t+=1/this.o.seg;if(this.t>=this.n-1){this.endIter();if(this.iter>=this.o.maxIter){this.state='hold';this.holdT=0}else this.newIter()}}
+  draw(){const c=this.ctx,N=this.n,P=this.P,{phero,best,nodeR}=this.o;c.clearRect(0,0,this.w,this.h);c.lineCap='round';
+    let mx=0,mn=Infinity;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const t=this.tau[i][j];if(t>mx)mx=t;if(t<mn)mn=t}const rg=mx-mn;
+    if(rg>1e-9*mx)for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const v=(this.tau[i][j]-mn)/rg;if(v<.04)continue;c.strokeStyle=`rgba(${phero},${(v*v*.8).toFixed(3)})`;c.lineWidth=.6+v*3.4;c.beginPath();c.moveTo(P[i][0],P[i][1]);c.lineTo(P[j][0],P[j][1]);c.stroke()}
+    if(this.best){c.save();c.shadowColor=`rgba(${best},.9)`;c.shadowBlur=20;c.strokeStyle=`rgba(${best},${this.state==='hold'?1:.85})`;c.lineWidth=this.state==='hold'?4:2.6;c.beginPath();this.best.forEach((k,i)=>i?c.lineTo(P[k][0],P[k][1]):c.moveTo(P[k][0],P[k][1]));c.stroke();c.restore()}
+    if(this.state==='run'){const s=Math.floor(this.t),f=this.t-s;c.globalCompositeOperation='lighter';
+      for(const t of this.tours){const a=P[t[s]],b=P[t[Math.min(s+1,N-1)]],x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;
+        c.fillStyle='rgba(251,146,60,.28)';c.beginPath();c.arc(x,y,8,0,7);c.fill();c.fillStyle='#fff7e6';c.beginPath();c.arc(x,y,2.6,0,7);c.fill()}
+      c.globalCompositeOperation='source-over'}
+    for(const p of P){c.fillStyle='rgba(245,158,11,.22)';c.beginPath();c.arc(p[0],p[1],nodeR+6,0,7);c.fill();c.fillStyle='#fde68a';c.beginPath();c.arc(p[0],p[1],nodeR,0,7);c.fill()}}
+  loop(){if(!this.running)return;this.step();this.draw();this.raf=requestAnimationFrame(()=>this.loop())}
+  start(){if(this.running)return;this.running=true;this.loop()}
+  stop(){this.running=false;cancelAnimationFrame(this.raf)}
+}
+
+const spark=document.getElementById('h-spark');
+function drawSpark(sim){const c=spark.getContext('2d'),W=spark.width,H=spark.height;c.clearRect(0,0,W,H);const h=sim.hist;if(h.length<2)return;
+  const mx=h[0],mn=Math.min(...h),rg=(mx-mn)||1;c.lineWidth=4;c.strokeStyle='#fbbf24';c.shadowColor='#fb923c';c.shadowBlur=10;c.beginPath();
+  h.forEach((v,i)=>{const x=i/(sim.o.maxIter-1)*(W-8)+4,y=8+(v-mn)/rg*(H-16);i?c.lineTo(x,H-y):c.moveTo(x,H-y)});c.stroke()}
+const simCfg={
+  hero:{n:28,ants:18,seg:4,maxIter:45,hold:200,minSep:110,pad:90,padL:880},
+  demo:{n:22,ants:20,seg:2,maxIter:60,hold:Infinity,minSep:85,pad:70,padT:190,padB:120,
+    onIter:s=>{document.getElementById('h-it').textContent=s.iter;document.getElementById('h-imp').textContent='−'+fmt((1-s.bestLen/s.first)*100,1)+'%';drawSpark(s)},
+    onReset:()=>{document.getElementById('h-it').textContent='0';document.getElementById('h-imp').textContent='0,0%';spark.getContext('2d').clearRect(0,0,spark.width,spark.height)}},
+  end:{n:26,ants:16,seg:4,maxIter:45,hold:200,minSep:110,pad:90,padL:820,phero:'251,146,60'}
+};
+const sims=new Map();
+function simFor(cv){if(!sims.has(cv))sims.set(cv,new AntSim(cv,simCfg[cv.dataset.sim]));return sims.get(cv)}
+document.getElementById('h-reset').addEventListener('click',e=>{e.stopPropagation();simFor(document.querySelector('[data-sim=demo]')).reset()});
+
+/* =================== mini-rotas dos 4 algoritmos =================== */
+(function(){const R=rng(11),P=[];while(P.length<14){const p=[25+R()*290,20+R()*190];if(P.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>42))P.push(p)}
+  const d=distM(P),T={nn:nnTour(d)};T.two=twoOpt(T.nn,d);T.aco=acoSolve(d,rng(5));T.ga=gaSolve(d,rng(9));
+  const L={};for(const k in T)L[k]=pathLen(T[k],d);const mn=Math.min(...Object.values(L));
+  const col={aco:'#3b82f6',nn:'#22c55e',two:'#f59e0b',ga:'#a855f7'};
+  document.querySelectorAll('[data-mini]').forEach((svg,idx)=>{const k=svg.dataset.mini,t=T[k];
+    svg.innerHTML=`<polyline class="draw" pathLength="1" style="--d:${.6+idx*.2}s;--t:2.4s;filter:drop-shadow(0 0 6px ${col[k]})" points="${t.map(i=>P[i].map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col[k]}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`+
+      P.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===t[0]?7:5}" fill="${i===t[0]?'#fff':'#fde68a'}"/>`).join('');
+    const g=(L[k]-mn)/mn*100;document.querySelector(`[data-gap=${k}]`).textContent=g<0.005?'★ menor rota aqui':'+'+fmt(g,1)+'% sobre a menor'})})();
+
+/* =================== resultados: comparação =================== */
+(function(){const D=[
+  {n:10,ref:'vs ótimo exato',v:[['ACO','aco',.03,3.2],['2-Opt','two',.40,.02],['Viz. + Próximo','nn',8.26,.01],['Genético','ga',.64,13.8]]},
+  {n:15,ref:'vs ótimo exato',v:[['ACO','aco',2.22,6.2],['2-Opt','two',3.53,.01],['Viz. + Próximo','nn',10.21,0],['Genético','ga',2.48,14.5]]},
+  {n:30,ref:'vs melhor encontrada',v:[['ACO','aco',3.29,25.7],['2-Opt','two',5.68,.06],['Viz. + Próximo','nn',11.18,.02],['Genético','ga',13.85,25.3]]},
+  {n:50,ref:'vs melhor encontrada',v:[['ACO','aco',2.69,72.1],['2-Opt','two',5.03,.42],['Viz. + Próximo','nn',12.24,.01],['Genético','ga',41.46,43.1]]}];
+  const ms=x=>x<.1?'< 0,1 ms':fmt(x,x<1?2:1)+' ms';
+  document.getElementById('cmp').innerHTML=D.map((p,pi)=>{const mx=Math.max(...p.v.map(x=>x[2])),mn=Math.min(...p.v.map(x=>x[2]));
+    return `<div class="panel glass r" style="--d:${.3+pi*.15}s"><h3>${p.n} pontos</h3><div class="ref">${p.ref}</div>`+
+    p.v.map((x,i)=>`<div class="hb${x[2]===mn?' win':''}" style="--c:var(--${x[1]})"><div class="top"><span>${x[0]}</span><b>${fmt(x[2],2)}%</b></div><div class="bar"><i style="--w:${Math.max(1.5,x[2]/mx*100).toFixed(1)}%;--d:${.6+pi*.15+i*.1}s"></i></div><div class="ms">${ms(x[3])}</div></div>`).join('')+'</div>'}).join('')})();
+
+/* =================== convergência =================== */
+(function(){const C={10:[9.82,6.7,6.54,5.34,4.3,4.3,4.11,3.81,3.54,3.04,3.04,2.9,2.9,1.85,.17,.17],
+15:[21.39,15.71,12.59,12.28,11.62,9.31,7.69,7.69,7.69,6.95,6.72,6.72,5.33,5.07,4.25,4.01,3.5,2.92,2.07,1.19,.87,.33,.16,.16,.16,.16,.16,.16,.16,.16,.16,.16,.04,.04,.04,.04,.04],
+30:[44.01,41.29,39.14,35.97,35.94,34.01,33.95,33.57,33.41,32.8,32.71,32.66,32.66,31.28,26.19,24.21,20.18,17.66,12.71,11.01,8.08,6.88,5.62,4.02,2.56,2.56,2.52,2.35,2.35,2.08,1.79,1.76,1.59,1.3,.99,.99,.99,.99,.99,.57,.57,.57,.57,.54,.49,.4,.4,.4,.26,.26,.26,.26,.26,.24,.24,.24,.24,.24,.24,.24,.21,.16,.16,.01],
+50:[68.4,64.16,63.05,60.02,59.02,57.29,57.22,55.96,55.87,55.87,54.57,54.06,54.06,52.66,50.6,48.35,42.11,35.31,25.79,21.85,18.08,14.42,9.71,8.17,7.17,5.72,5.07,4.39,3.62,3.29,3.17,2.75,2.72,2.72,2.7,2.52,2.24,2.05,1.66,1.59,1.59,1.59,1.52,1.09,1.09,1.09,.92,.92,.92,.92,.92,.85,.66,.66,.66,.66,.66,.66,.66,.66,.66,.66,.66,.66,.25,.25,.25,.25,.15,.15,.15,.15,.15,.15,.15,.15,.15,.15]};
+  const X=i=>70+(i/99)*1000,Y=v=>480-v/70*440,col={10:'#3b82f6',15:'#f59e0b',30:'#22c55e',50:'#a855f7'};
+  let s='';for(const v of [0,20,40,60]){s+=`<path class="ax" d="M70 ${Y(v)}H1070"/><text x="58" y="${Y(v)+6}" text-anchor="end" font-size="18">${v}%</text>`}
+  for(const i of [1,20,40,60,80,100])s+=`<text x="${X(i-1)}" y="512" text-anchor="middle" font-size="18">${i}</text>`;
+  s+=`<text x="570" y="550" text-anchor="middle" font-size="20" style="fill:#cfd6e3">iteração</text>`;
+  Object.keys(C).forEach((n,k)=>{const a=C[n].concat(Array(100-C[n].length).fill(0));
+    s+=`<polyline class="draw" pathLength="1" style="--d:${.5+k*.3}s;--t:2.4s;filter:drop-shadow(0 0 8px ${col[n]})" points="${a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${col[n]}" stroke-width="5" stroke-linejoin="round"/>`});
+  document.getElementById('conv').innerHTML=s})();
+
+/* =================== mapa de calor β × ρ =================== */
+(function(){const V=[[3.02,1.75,1.90,2.18],[1.15,.98,1.13,1.32],[.79,.94,1.08,1.23]],B=[1,2,5],mn=.79,mx=3.02;
+  const lerp=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));const G=[16,185,129],Y=[245,158,11],Rr=[239,68,68];
+  const color=v=>{const t=(v-mn)/(mx-mn);const c=t<.5?lerp(G,Y,t*2):lerp(Y,Rr,(t-.5)*2);return`rgb(${c})`};
+  let h='<div class="h r" style="--d:.3s">β \\ ρ</div>'+['0,1','0,3','0,5','0,7'].map((r,i)=>`<div class="h r" style="--d:${.35+i*.05}s">${r}</div>`).join('');
+  V.forEach((row,i)=>{h+=`<div class="h r" style="--d:${.4+i*.1}s">${B[i]}</div>`;row.forEach((v,j)=>{h+=`<div class="cell pop${v===mn?' best':''}" style="--c:${color(v)};--d:${.5+(i+j)*.09}s">${fmt(v,2)}</div>`})});
+  document.getElementById('heat').innerHTML=h})();
+
+/* =================== contadores e digitação =================== */
+function runCounters(s){s.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,dec=+(el.dataset.dec||0),suf=el.dataset.suffix||'';
+  const STATIC=document.body.classList.contains('static');const delay=STATIC?-9:parseFloat(getComputedStyle(el.closest('.r,.pop,.slideL')||el).getPropertyValue('--d'))||0;const t0=performance.now()+delay*1000+250,dur=STATIC?1:1600;
+  el.textContent=fmt(0,dec)+suf;cancelAnimationFrame(el._raf);
+  const tick=now=>{const p=Math.min(1,Math.max(0,(now-t0)/dur)),e=1-Math.pow(1-p,4);el.textContent=fmt(to*e,dec)+suf;if(p<1)el._raf=requestAnimationFrame(tick)};el._raf=requestAnimationFrame(tick)})}
+const sseHTML=`<span class="c">// cada iteração da colônia</span>
+<span class="k">data:</span> {<span class="s">"type"</span>:<span class="s">"iteration"</span>,
+  <span class="s">"iteration"</span>:155, <span class="s">"totalIterations"</span>:200,
+  <span class="s">"bestTourSoFar"</span>:[0,3,5,…],
+  <span class="s">"bestDistanceSoFar"</span>:23.53,
+  <span class="s">"antTours"</span>:[[…],[…],…]}
+
+<span class="c">// ao final</span>
+<span class="k">data:</span> {<span class="s">"type"</span>:<span class="s">"result"</span>,
+  <span class="s">"bestRouteOrder"</span>:[0,3,5,…],
+  <span class="s">"totalDistance"</span>:23.53}`;
+let typeTimer;
+function typeSSE(){const el=document.getElementById('sse');clearInterval(typeTimer);const tmp=document.createElement('div');tmp.innerHTML=sseHTML;const full=tmp.textContent;let i=0;el.innerHTML='<span class="caret"></span>';
+  if(document.body.classList.contains('static')){el.innerHTML=sseHTML;return}
+  setTimeout(()=>{typeTimer=setInterval(()=>{i+=3;if(i>=full.length){clearInterval(typeTimer);el.innerHTML=sseHTML+'<span class="caret"></span>';return}
+    // reconstrói o HTML colorido até o caractere i
+    let n=i,out='';const walk=node=>{for(const ch of node.childNodes){if(n<=0)break;if(ch.nodeType===3){const t=ch.textContent.slice(0,n);n-=t.length;out+=t.replace(/</g,'&lt;')}else{out+=`<span class="${ch.className}">`;walk(ch);out+='</span>'}}};walk(tmp);
+    el.innerHTML=out+'<span class="caret"></span>'},22)},1100)}
+
+/* =================== navegação =================== */
+const slides=[...document.querySelectorAll('.slide')];let cur=-1;
+const prog=document.getElementById('progress'),count=document.getElementById('count'),notesT=document.getElementById('notes-t');
+function enter(s){s.querySelectorAll('canvas[data-sim]').forEach(cv=>simFor(cv).start());runCounters(s);if(s.querySelector('#sse'))typeSSE()}
+function leave(s){s.querySelectorAll('canvas[data-sim]').forEach(cv=>sims.has(cv)&&sims.get(cv).stop())}
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;const back=i<cur,prev=slides[cur];
+  if(prev){leave(prev);prev.classList.remove('active');prev.classList.add('out');prev.classList.toggle('back',back);setTimeout(()=>prev.classList.remove('out','back'),950)}
+  cur=i;const s=slides[i];s.classList.remove('out','back');void s.offsetWidth;s.classList.add('active');enter(s);
+  prog.style.width=((i+1)/slides.length*100)+'%';count.textContent=`${i+1} / ${slides.length}`;notesT.textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(i+1))}
+addEventListener('keydown',e=>{const k=e.key;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();go(cur-1)}
+  else if(k==='Home')go(0);else if(k==='End')go(slides.length-1);
+  else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(k==='n'||k==='N')document.getElementById('notes').classList.toggle('on')});
+document.getElementById('next').onclick=()=>go(cur+1);document.getElementById('prev').onclick=()=>go(cur-1);
+let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));tx=null});
+let idle;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),2500)});
+addEventListener('resize',()=>{fit();sims.forEach(s=>{s.size();s.reset()})});
+go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
+</body>
+</html>

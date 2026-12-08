@@ -1,0 +1,172 @@
+<div class="app-container">
+
+  <app-header
+    iconClass="bi-bar-chart-line"
+    title="Comparativo de Algoritmos"
+    subtitle="Nearest Neighbor · 2-Opt · Genetic Algorithm · ACO"
+    [showBackButton]="true"
+    (backClick)="goBack()">
+  </app-header>
+
+  <div class="content-wrapper">
+
+    <!-- LEFT PANEL -->
+    <aside class="left-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <i class="bi bi-geo-alt"></i>
+          <span>Localizações</span>
+        </div>
+        <span class="badge">{{ locations.length }}</span>
+      </div>
+
+      <app-points-list
+        [points]="locations"
+        [startIndex]="startIndex"
+        [isOptimizing]="isComparing"
+        (setStart)="setAsStart($event)"
+        (remove)="removePoint($event)"
+        (focus)="onFocusPoint($event)">
+      </app-points-list>
+
+      <div class="left-panel-footer">
+        <button class="btn btn-sm btn-primary btn-block"
+                [disabled]="locations.length < 2 || isComparing"
+                (click)="compare()">
+          <ng-container *ngIf="!isComparing">
+            <i class="bi bi-play-fill"></i> Comparar Algoritmos
+          </ng-container>
+          <ng-container *ngIf="isComparing">
+            <i class="bi bi-arrow-repeat spin"></i> Executando...
+          </ng-container>
+        </button>
+        <p class="help-text" *ngIf="locations.length < 2">
+          Adicione pelo menos 2 pontos para comparar.
+        </p>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="errorMessage">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <div class="mini-map" [class.mini-map--expanded]="isMapExpanded">
+        <div class="mini-map-toolbar">
+          <span class="mini-map-label">
+            <i class="bi bi-map"></i> Mapa
+          </span>
+          <button class="btn-map-expand"
+                  [title]="isMapExpanded ? 'Recolher mapa' : 'Expandir mapa'"
+                  (click)="toggleMapExpand()">
+            <i class="bi" [class.bi-fullscreen]="!isMapExpanded" [class.bi-fullscreen-exit]="isMapExpanded"></i>
+          </button>
+        </div>
+        <div class="mini-map-canvas">
+          <app-map-view></app-map-view>
+        </div>
+      </div>
+
+      <div class="map-modal-backdrop" *ngIf="isMapExpanded" (click)="toggleMapExpand()"></div>
+    </aside>
+
+    <!-- RESULTS PANEL -->
+    <main class="results-panel">
+
+      <div *ngIf="results.length === 0 && !isComparing" class="empty-results">
+        <i class="bi bi-bar-chart-line empty-icon"></i>
+        <p class="empty-title">Nenhum resultado ainda</p>
+        <p class="empty-hint">Adicione pelo menos 2 localizações e clique em <strong>Comparar Algoritmos</strong></p>
+      </div>
+
+      <div *ngIf="isComparing" class="loading-state">
+        <i class="bi bi-arrow-repeat spin loading-icon"></i>
+        <p>Executando os 4 algoritmos, aguarde...</p>
+      </div>
+
+      <ng-container *ngIf="results.length > 0">
+
+        <section class="results-section">
+          <div class="section-header">
+            <i class="bi bi-table"></i>
+            <h2>Resultados</h2>
+          </div>
+
+          <div class="algo-filter">
+            <span class="filter-label">Rota no mapa:</span>
+            <button class="filter-pill"
+                    [class.active]="selectedAlgorithm === null"
+                    (click)="selectAlgorithmFilter(null)">
+              Todos
+            </button>
+            <button *ngFor="let r of results"
+                    class="filter-pill"
+                    [class.active]="selectedAlgorithm === r.algorithm"
+                    [style.--pill-color]="getAlgorithmColor(r.algorithm)"
+                    (click)="selectAlgorithmFilter(r.algorithm)">
+              <span class="filter-pill-dot" [style.background]="getAlgorithmColor(r.algorithm)"></span>
+              {{ r.algorithm }}
+            </button>
+          </div>
+          <div class="table-card">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>Algoritmo</th>
+                  <th>Distância (km)</th>
+                  <th>Tempo (ms)</th>
+                  <th>Qualidade</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of results" [class.row-best]="r.algorithm === bestAlgorithm">
+                  <td>
+                    <span class="algo-dot" [style.background]="getAlgorithmColor(r.algorithm)"></span>
+                    {{ r.algorithm }}
+                  </td>
+                  <td>{{ r.totalDistance }}</td>
+                  <td>{{ r.executionTimeMs }}</td>
+                  <td class="quality-cell">
+                    <div class="quality-bar-track">
+                      <div class="quality-bar-fill"
+                           [style.width.%]="getQualityBarWidth(r.relativeGapPercent)"
+                           [style.background-color]="getQualityBarColor(r.relativeGapPercent)">
+                      </div>
+                    </div>
+                    <span class="quality-label">
+                      {{ r.relativeGapPercent === 0 ? 'Ótimo' : '+' + r.relativeGapPercent.toFixed(2) + '%' }}
+                    </span>
+                  </td>
+                  <td>
+                    <span *ngIf="r.algorithm === bestAlgorithm" class="badge-best">
+                      <i class="bi bi-trophy-fill"></i> Melhor
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="charts-section">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <i class="bi bi-rulers"></i>
+              <h3>Distância por Algoritmo</h3>
+            </div>
+            <canvas #distanceChart></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <i class="bi bi-stopwatch"></i>
+              <h3>Tempo de Execução</h3>
+            </div>
+            <canvas #timeChart></canvas>
+          </div>
+        </section>
+
+      </ng-container>
+    </main>
+
+  </div>
+</div>

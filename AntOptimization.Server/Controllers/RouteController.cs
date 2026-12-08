@@ -19,11 +19,21 @@ public class RouteController : ControllerBase
         _compareRouteService = compareRouteService;
     }
 
+    /// <summary>
+    /// Parameter sets offered by the interface. The tuned one is the result of the hyperparameter
+    /// experiment and is what the server uses when a request does not send parameters.
+    /// </summary>
+    [HttpGet("aco-presets")]
+    public ActionResult<AcoPresetsResponse> AcoPresets() => Ok(AcoPresetsResponse.Build());
+
     [HttpPost("optimize")]
     public async Task<ActionResult<OptimizationResponse>> Optimize([FromBody] OptimizationRequest request)
     {
         if (request.Locations.Count < 2)
             return BadRequest("At least 2 locations are required.");
+
+        if (request.AcoParameters?.Validate() is { } parameterError)
+            return BadRequest(parameterError);
 
         if (request.StartLocationIndex.HasValue &&
             (request.StartLocationIndex.Value < 0 || request.StartLocationIndex.Value >= request.Locations.Count))
@@ -62,6 +72,13 @@ public class RouteController : ControllerBase
         {
             Response.StatusCode = 400;
             await Response.WriteAsync("StartLocationIndex is out of range.");
+            return;
+        }
+
+        if (request.AcoParameters?.Validate() is { } parameterError)
+        {
+            Response.StatusCode = 400;
+            await Response.WriteAsync(parameterError);
             return;
         }
 
